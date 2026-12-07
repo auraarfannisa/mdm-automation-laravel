@@ -156,8 +156,14 @@ class SegmentService
         ?string $segmentA,
         ?string $segmentB
     ): bool {
-        return $this->canonical($segmentA)
-            === $this->canonical($segmentB);
+        $a = $this->canonical($segmentA);
+        $b = $this->canonical($segmentB);
+
+        if ($a === '' || $b === '') {
+            return false;
+        }
+
+        return $a === $b;
     }
 
     /**
@@ -246,6 +252,7 @@ class SegmentService
     public function validate(?string $segment): array
     {
         $normalized = $this->normalize($segment);
+        $canonical = $this->canonical($normalized);
 
         if ($normalized === '') {
             return [
@@ -257,17 +264,16 @@ class SegmentService
             ];
         }
 
-        $official = $this->isOfficial($normalized);
+        $official = $this->isOfficial($canonical);
 
         return [
             'segment' => $normalized,
-            'canonical' => $this->canonical($normalized),
+            'canonical' => $canonical,
             'valid' => $official,
-            'code' => $this->codeFor($normalized),
+            'code' => $official ? $this->codeFor($canonical) : null,
             'status' => $official ? 'VALID' : 'UNKNOWN',
         ];
     }
-
     /**
      * Daftar segment ekuivalen.
      */

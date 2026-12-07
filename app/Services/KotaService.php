@@ -237,6 +237,7 @@ class KotaService
      * status : CLEAN / RESOLVED_AUTO / REVIEW_MANUAL / EMPTY
      * note   : alasan hasil
      */
+
     public function standardize(?string $value): array
     {
         if ($value === null || trim($value) === '') {
@@ -247,9 +248,10 @@ class KotaService
             ];
         }
 
-        $normalized = $this->normalize($value);
+        // Simpan tipe wilayah sebelum prefix dihapus.
+        $prefixType = $this->detectPrefixType($value);
 
-        // 1. Alias populer
+        // 1. Alias populer.
         $alias = $this->getAlias($value);
 
         if ($alias !== null) {
@@ -260,15 +262,31 @@ class KotaService
             ];
         }
 
-        // 2. Format prefix
-        $formatted = $this->formatOfficial($normalized);
+        // 2. Bersihkan nama tanpa kehilangan tipe wilayah.
+        $cleaned = $this->cleanRawNoise($value);
+        $cleaned = strtoupper(trim(preg_replace('/\s+/', ' ', $cleaned)));
 
+        // 3. Pertahankan prefix KOTA/KAB jika tersedia.
+        if ($prefixType !== null) {
+            $core = $this->stripPrefix($cleaned);
+
+            $formatted = $prefixType . ' ' . $core;
+
+            return [
+                'kota' => $formatted,
+                'status' => 'REVIEW_MANUAL',
+                'note' => 'Prefix dipertahankan, perlu validasi pedoman wilayah',
+            ];
+        }
+
+        // 4. Input tanpa prefix belum dapat dipastikan.
         return [
-            'kota' => $formatted,
+            'kota' => $this->normalize($cleaned),
             'status' => 'REVIEW_MANUAL',
-            'note' => 'Belum divalidasi terhadap pedoman wilayah',
+            'note' => 'Jenis wilayah belum dapat dipastikan',
         ];
     }
+
 
     public function standardizeWithPedoman(
         ?string $value,
