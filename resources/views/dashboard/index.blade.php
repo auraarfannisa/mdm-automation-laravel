@@ -1,3 +1,4 @@
+
 @extends('layouts.app')
 
 @section('title', 'Dashboard - MDM Automation')
@@ -22,35 +23,35 @@
             <div class="stat-icon blue">▣</div>
             <span class="stat-label">Total Data Outlet</span>
         </div>
-        <h2>12.450</h2>
-        <p>Total data outlet terdaftar</p>
+        <h2>{{ number_format($totalBaris, 0, ',', '.') }}</h2>
+        <p>Total baris data outlet di database</p>
     </div>
 
     <div class="stat-card">
         <div class="stat-top">
             <div class="stat-icon green">✓</div>
-            <span class="stat-label">Data Valid</span>
+            <span class="stat-label">ID Outlet Unik</span>
         </div>
-        <h2>11.820</h2>
-        <p>Data yang telah tervalidasi</p>
+        <h2>{{ number_format($totalIdUnik, 0, ',', '.') }}</h2>
+        <p>Jumlah ID outlet yang berbeda</p>
     </div>
 
     <div class="stat-card">
         <div class="stat-top">
             <div class="stat-icon orange">!</div>
-            <span class="stat-label">Perlu Koreksi</span>
+            <span class="stat-label">ID Berulang</span>
         </div>
-        <h2>430</h2>
-        <p>Data yang perlu diperbaiki</p>
+        <h2>{{ number_format($totalBaris - $totalIdUnik, 0, ',', '.') }}</h2>
+        <p>Selisih baris data dengan ID unik</p>
     </div>
 
     <div class="stat-card">
         <div class="stat-top">
             <div class="stat-icon red">⧉</div>
-            <span class="stat-label">Data Duplikat</span>
+            <span class="stat-label">Status Database</span>
         </div>
-        <h2>200</h2>
-        <p>Data terindikasi duplikat</p>
+        <h2>Connected</h2>
+        <p>Koneksi PostgreSQL berhasil</p>
     </div>
 
 </div>
@@ -60,37 +61,36 @@
     <section class="panel activity-panel">
         <div class="panel-header">
             <div>
-                <h3>Aktivitas Terbaru</h3>
-                <p>Ringkasan aktivitas sistem</p>
+                <h3>Informasi Sistem</h3>
+                <p>Informasi database MDM Automation</p>
             </div>
-            <a href="#">Lihat semua</a>
         </div>
 
         <div class="activity-item">
             <div class="activity-icon green">✓</div>
             <div class="activity-info">
-                <strong>Data cleansing selesai</strong>
-                <span>Proses pembersihan data outlet</span>
+                <strong>Koneksi database berhasil</strong>
+                <span>Laravel terhubung dengan PostgreSQL Neon</span>
             </div>
-            <span class="status success">Selesai</span>
+            <span class="status success">Connected</span>
+        </div>
+
+        <div class="activity-item">
+            <div class="activity-icon blue">▣</div>
+            <div class="activity-info">
+                <strong>Master Outlet</strong>
+                <span>{{ number_format($totalBaris, 0, ',', '.') }} baris data tersedia</span>
+            </div>
+            <span class="status success">Available</span>
         </div>
 
         <div class="activity-item">
             <div class="activity-icon orange">↻</div>
             <div class="activity-info">
-                <strong>Koreksi data kota</strong>
-                <span>Pembaruan data wilayah outlet</span>
+                <strong>Data ID Outlet</strong>
+                <span>{{ number_format($totalIdUnik, 0, ',', '.') }} ID berbeda terdaftar</span>
             </div>
-            <span class="status pending">Diproses</span>
-        </div>
-
-        <div class="activity-item">
-            <div class="activity-icon blue">↑</div>
-            <div class="activity-info">
-                <strong>Import data outlet</strong>
-                <span>Penambahan data master outlet</span>
-            </div>
-            <span class="status success">Selesai</span>
+            <span class="status success">Available</span>
         </div>
     </section>
 
@@ -98,44 +98,49 @@
         <div class="panel-header">
             <div>
                 <h3>Data Overview</h3>
-                <p>Ringkasan status data</p>
+                <p>Ringkasan data master outlet</p>
             </div>
         </div>
 
         <div class="summary-number">
-            <h2>12.450</h2>
-            <span>Total data</span>
+            <h2>{{ number_format($totalBaris, 0, ',', '.') }}</h2>
+            <span>Total baris data outlet</span>
         </div>
 
         <div class="progress-item">
             <div class="progress-label">
-                <span>Data Valid</span>
-                <strong>94.9%</strong>
+                <span>ID Outlet Unik</span>
+                <strong>
+                    {{ $totalBaris > 0 ? number_format(($totalIdUnik / $totalBaris) * 100, 1, ',', '.') : '0' }}%
+                </strong>
             </div>
             <div class="progress-track">
-                <div class="progress-fill valid" style="width: 94.9%"></div>
-            </div>
-        </div>
-
-        <div class="progress-item">
-            <div class="progress-label">
-                <span>Perlu Koreksi</span>
-                <strong>3.5%</strong>
-            </div>
-            <div class="progress-track">
-                <div class="progress-fill correction" style="width: 3.5%"></div>
+                <div
+                    class="progress-fill valid"
+                    style="width: {{ $totalBaris > 0 ? ($totalIdUnik / $totalBaris) * 100 : 0 }}%"
+                ></div>
             </div>
         </div>
 
         <div class="progress-item">
             <div class="progress-label">
-                <span>Duplikat</span>
-                <strong>1.6%</strong>
+                <span>Selisih Baris dan ID Unik</span>
+                <strong>
+                    {{ $totalBaris > 0 ? number_format((($totalBaris - $totalIdUnik) / $totalBaris) * 100, 1, ',', '.') : '0' }}%
+                </strong>
             </div>
             <div class="progress-track">
-                <div class="progress-fill duplicate" style="width: 1.6%"></div>
+                <div
+                    class="progress-fill correction"
+                    style="width: {{ $totalBaris > 0 ? (($totalBaris - $totalIdUnik) / $totalBaris) * 100 : 0 }}%"
+                ></div>
             </div>
         </div>
+
+        <p class="summary-note">
+            Persentase menunjukkan perbandingan jumlah ID unik dan selisih baris terhadap total data.
+            Selisih ini belum tentu seluruhnya merupakan data duplikat.
+        </p>
     </section>
 
 </div>

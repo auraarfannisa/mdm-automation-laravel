@@ -1,5 +1,7 @@
 
 <aside class="sidebar">
+
+    {{-- LOGO --}}
     <div class="sidebar-brand">
         <div class="brand-icon">M</div>
         <div>
@@ -9,21 +11,28 @@
     </div>
 
     <nav class="sidebar-menu">
+
+        {{-- MAIN MENU --}}
         <p class="menu-heading">MAIN MENU</p>
 
-        <a href="/" class="menu-item active">
+        <a href="/"
+           class="menu-item {{ request()->is('/') ? 'active' : '' }}">
             <span class="menu-icon">▦</span>
             <span>Dashboard</span>
         </a>
 
-        <a href="#" class="menu-item">
+        <a href="/master-outlet-preview"
+           class="menu-item {{ request()->is('master-outlet-preview') ? 'active' : '' }}">
             <span class="menu-icon">▣</span>
             <span>Master Outlet</span>
         </a>
 
+        {{-- DATA MANAGEMENT --}}
         <p class="menu-heading">DATA MANAGEMENT</p>
 
-        <details class="menu-group">
+        <details class="menu-group"
+            {{ request()->is('unggah-data-baru*') || request()->is('koreksi-data-master*') ? 'open' : '' }}>
+
             <summary class="menu-item">
                 <span class="menu-icon">▤</span>
                 <span class="menu-title">Data Management</span>
@@ -31,18 +40,27 @@
             </summary>
 
             <div class="submenu">
-                <a href="#" class="submenu-item">Data Cleansing</a>
-                <a href="#" class="submenu-item">Koreksi Kota</a>
-                <a href="#" class="submenu-item">Draft Data</a>
+                <a href="#"
+                   class="submenu-item {{ request()->is('unggah-data-baru*') ? 'active' : '' }}">
+                    Unggah Data Baru
+                </a>
+
+                <a href="#"
+                   class="submenu-item {{ request()->is('koreksi-data-master*') ? 'active' : '' }}">
+                    Koreksi Data Master
+                </a>
             </div>
         </details>
 
+        {{-- MONITORING --}}
         <p class="menu-heading">MONITORING</p>
 
-        <details class="menu-group" open>
+        <details class="menu-group"
+            {{ request()->is('riwayat*') ? 'open' : '' }}>
+
             <summary class="menu-item">
                 <span class="menu-icon">◷</span>
-                <span class="menu-title">Riwayat</span>
+                <span class="menu-title">Riwayat & Unduh</span>
                 <span class="menu-arrow">⌄</span>
             </summary>
 
@@ -54,14 +72,27 @@
             </div>
         </details>
 
+        {{-- SYSTEM --}}
         <p class="menu-heading">SYSTEM</p>
 
-        <a href="#" class="menu-item">
-            <span class="menu-icon">⚙</span>
-            <span>Pengaturan</span>
-        </a>
+        <details class="menu-group">
+
+            <summary class="menu-item">
+                <span class="menu-icon">⚙</span>
+                <span class="menu-title">Pengaturan</span>
+                <span class="menu-arrow">⌄</span>
+            </summary>
+
+            <div class="submenu">
+                <a href="#" class="submenu-item">Pedoman Penamaan ID</a>
+                <a href="#" class="submenu-item">Daftar Wilayah</a>
+                <a href="#" class="submenu-item">Pedoman Segmentasi</a>
+            </div>
+        </details>
+
     </nav>
 
+    {{-- ADMINISTRATOR --}}
     <div class="sidebar-footer">
         <div class="profile-avatar">A</div>
         <div>
@@ -69,4 +100,5 @@
             <span>Admin MDM</span>
         </div>
     </div>
+
 </aside>
