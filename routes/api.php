@@ -1,0 +1,64 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+
+use App\Http\Controllers\Api\ImportController;
+use App\Http\Controllers\Api\MatchingController;
+use App\Http\Controllers\Api\DraftController;
+use App\Http\Controllers\Api\MasterOutletController;
+use App\Http\Controllers\Api\HistoryController;
+use App\Http\Controllers\Api\ExportController;
+use App\Http\Controllers\Api\ReferenceController;
+
+// IMPORT & CLEANSING
+Route::prefix('import')->group(function () {
+    Route::post('/upload', [ImportController::class, 'upload']);
+    Route::post('/preview', [ImportController::class, 'preview']);
+    Route::post('/cleanse', [ImportController::class, 'cleanse']);
+
+    Route::get('/{token}/result', [ImportController::class, 'result']);
+    Route::get('/{token}/anomalies', [ImportController::class, 'anomalies']);
+    Route::put('/{token}/edit', [ImportController::class, 'edit']);
+});
+
+// MATCHING & REVIEW
+Route::prefix('matching')->group(function () {
+    Route::post('/{token}/process', [MatchingController::class, 'process']);
+    Route::get('/{token}/result', [MatchingController::class, 'result']);
+    Route::put('/{token}/review', [MatchingController::class, 'review']);
+    Route::post('/{token}/commit', [MatchingController::class, 'commit']);
+});
+
+// DRAFT
+Route::prefix('drafts')->group(function () {
+    Route::get('/latest', [DraftController::class, 'latest']);
+    Route::get('/{token}', [DraftController::class, 'show']);
+    Route::delete('/{token}', [DraftController::class, 'destroy']);
+});
+
+// MASTER OUTLET
+Route::prefix('master-outlets')->group(function () {
+    Route::get('/', [MasterOutletController::class, 'index']);
+    Route::get('/search', [MasterOutletController::class, 'search']);
+    Route::post('/corrections/preview', [MasterOutletController::class, 'previewCorrection']);
+    Route::post('/corrections', [MasterOutletController::class, 'saveCorrection']);
+    Route::get('/{id}', [MasterOutletController::class, 'show']);
+});
+
+// HISTORY
+Route::prefix('history')->group(function () {
+    Route::get('/batches', [HistoryController::class, 'batches']);
+    Route::get('/batches/{id}', [HistoryController::class, 'batch']);
+    Route::get('/logs', [HistoryController::class, 'logs']);
+    Route::get('/ids', [HistoryController::class, 'ids']);
+    Route::get('/city-corrections', [HistoryController::class, 'cityCorrections']);
+});
+
+// EXPORT
+Route::get('/export/master-outlets', [ExportController::class, 'masterOutlets']);
+
+// REFERENCES
+Route::prefix('references')->group(function () {
+    Route::get('/regions', [ReferenceController::class, 'regions']);
+    Route::get('/segments', [ReferenceController::class, 'segments']);
+});
