@@ -14,9 +14,22 @@ class DashboardController extends Controller
             ->distinct()
             ->count('ID_STR_OUTLET');
 
+        $dataSegment = $master->query()
+            ->selectRaw('
+                COALESCE(NULLIF(TRIM("SEGMENT"::text), \'\'), \'Belum Diisi\') AS segment,
+                COUNT(*) AS total
+            ')
+            ->groupBy('SEGMENT')
+            ->orderByDesc('total')
+            ->get();
+
+        $jumlahSegment = $dataSegment->count();
+
         return view('dashboard.index', compact(
             'totalBaris',
-            'totalIdUnik'
+            'totalIdUnik',
+            'dataSegment',
+            'jumlahSegment'
         ));
     }
 }

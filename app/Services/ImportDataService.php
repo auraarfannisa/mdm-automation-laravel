@@ -80,15 +80,17 @@ class ImportDataService
     // 1. Baca Excel (streaming)
     // ==================================================================
 
-    private function openReader(string $path): Reader
-    {
-        $o = new Options();
-        $o->SHOULD_PRESERVE_EMPTY_ROWS = true; // nomor baris Excel asli harus terjaga
-        $r = new Reader($o);
-        $r->open($path);
+private function openReader(string $path): Reader
+{
+    $o = new Options(
+        SHOULD_PRESERVE_EMPTY_ROWS: true
+    );
 
-        return $r;
-    }
+    $r = new Reader($o);
+    $r->open($path);
+
+    return $r;
+}
 
     public function sheetNames(string $path): array
     {

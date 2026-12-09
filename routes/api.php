@@ -1,3 +1,4 @@
+
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -15,6 +16,9 @@ Route::prefix('import')->group(function () {
     Route::post('/upload', [ImportController::class, 'upload']);
     Route::post('/preview', [ImportController::class, 'preview']);
     Route::post('/cleanse', [ImportController::class, 'cleanse']);
+
+    // Daftar kota resmi dari master wilayah
+    Route::get('/wilayah', [ImportController::class, 'wilayah']);
 
     Route::get('/{token}/result', [ImportController::class, 'result']);
     Route::get('/{token}/anomalies', [ImportController::class, 'anomalies']);

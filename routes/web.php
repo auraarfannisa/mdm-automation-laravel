@@ -1,12 +1,15 @@
-
 <?php
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\MasterOutletPageController;
 
 Route::get('/login', function () {
     return view('auth.login');
 });
 
 Route::get('/', [DashboardController::class, 'index']);
-Route::view('/master-outlet-preview', 'master-outlet.index');
+
+Route::get('/master-outlet-preview', [MasterOutletPageController::class, 'index']);
+
+Route::view('/unggah-data-baru', 'data-management.upload');

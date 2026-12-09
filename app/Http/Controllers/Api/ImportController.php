@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\PedomanService;
 use App\Services\ImportDataService;
 use App\Services\DraftService;
 use Illuminate\Http\Request;
@@ -13,8 +14,9 @@ use Throwable;
 class ImportController extends Controller
 {
     public function __construct(
-        private ImportDataService $import, 
-        private DraftService $drafts
+        private ImportDataService $import,
+        private DraftService $drafts,
+        private PedomanService $pedoman
     ) {}
 
     /**
@@ -23,18 +25,13 @@ class ImportController extends Controller
     public function upload(Request $request)
     {
         $request->validate([
-            'file' => [
-                'required',
-                'file',
-                'mimes:xlsx',
-                'max:51200',
-            ],
+            'file' => ['required', 'file', 'mimes:xlsx', 'max:51200'],
         ]);
 
         try {
             $file = $request->file('file');
-
             $token = Str::random(32);
+
             $path = $file->storeAs(
                 'mdm-imports',
                 $token . '.xlsx',
@@ -42,7 +39,6 @@ class ImportController extends Controller
             );
 
             $fullPath = Storage::disk('local')->path($path);
-
             $sheets = $this->import->sheetNames($fullPath);
 
             if (empty($sheets)) {
@@ -63,7 +59,6 @@ class ImportController extends Controller
                     'sheets' => $sheets,
                 ],
             ]);
-
         } catch (Throwable $e) {
             return response()->json([
                 'success' => false,
@@ -113,7 +108,6 @@ class ImportController extends Controller
                     'total_rows' => count($result['rows']),
                 ],
             ]);
-
         } catch (Throwable $e) {
             return response()->json([
                 'success' => false,
@@ -123,6 +117,9 @@ class ImportController extends Controller
         }
     }
 
+    /**
+     * Menjalankan proses cleansing.
+     */
     public function cleanse(Request $request)
     {
         $data = $request->validate([
@@ -142,17 +139,12 @@ class ImportController extends Controller
         try {
             $fullPath = Storage::disk('local')->path($path);
 
-            // 1. Baca data dari sheet Excel
             $sheetData = $this->import->readSheet(
                 $fullPath,
                 $data['sheet']
             );
 
-            // 2. Persiapan data: hapus baris kosong,
-            // tangani header duplikat, dan gabungkan baris identik
             $prepared = $this->import->prepare($sheetData['rows']);
-
-            // 3. Jalankan cleansing
             $cleaned = $this->import->cleanse($prepared['rows']);
 
             if (empty($cleaned)) {
@@ -162,7 +154,6 @@ class ImportController extends Controller
                 ], 422);
             }
 
-            // 4. Simpan hasil cleansing sebagai draft
             $saved = $this->drafts->save($data['token'], [
                 'nama_file' => $data['token'] . '.xlsx',
                 'tahap' => 1,
@@ -178,7 +169,6 @@ class ImportController extends Controller
                 ], 500);
             }
 
-            // 5. Kembalikan ringkasan dan preview ke frontend
             return response()->json([
                 'success' => true,
                 'message' => 'Cleansing berhasil dan draft tersimpan.',
@@ -198,7 +188,22 @@ class ImportController extends Controller
         }
     }
 
+    /**
+     * Mengambil daftar kota/kabupaten resmi dari master wilayah.
+     */
+    public function wilayah()
+    {
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'kota' => $this->pedoman->allOfficialNames(),
+            ],
+        ]);
+    }
 
+    /**
+     * Mengambil ringkasan hasil cleansing.
+     */
     public function result(string $token, Request $request)
     {
         $restored = $this->drafts->restore($token);
@@ -210,22 +215,24 @@ class ImportController extends Controller
             ], 404);
         }
 
-        $rows = $restored['state']['cl'];
-        $groups = [];
+        $rows = $restored['state']['cl'] ?? [];
+
         $totalAnomali = 0;
+        $totalOtomatis = 0;
         $totalBersih = 0;
+        $groups = [];
 
         foreach ($rows as $row) {
             $catatan = $this->import->catatanCleansing($row);
-            $grup = $this->import->grup(
-                $catatan,
-                $row['_KOTA_OTO'] ?? null
-            );
+            $oto = $row['_KOTA_OTO'] ?? null;
 
+            $grup = $this->import->grup($catatan, $oto);
             $groups[$grup] = ($groups[$grup] ?? 0) + 1;
 
             if ($catatan !== '') {
                 $totalAnomali++;
+            } elseif ($grup === 'Kota diubah otomatis (bukti kuat, info saja)') {
+                $totalOtomatis++;
             } else {
                 $totalBersih++;
             }
@@ -238,7 +245,9 @@ class ImportController extends Controller
             'success' => true,
             'data' => [
                 'total_rows' => count($rows),
+                'total_data' => count($rows),
                 'total_anomali' => $totalAnomali,
+                'total_otomatis' => $totalOtomatis,
                 'total_bersih' => $totalBersih,
                 'groups' => $groups,
                 'prepare_info' => $restored['state']['info_bersih'] ?? [],
@@ -256,6 +265,9 @@ class ImportController extends Controller
         ]);
     }
 
+    /**
+     * Mengambil seluruh data dan mengelompokkannya untuk review.
+     */
     public function anomalies(string $token)
     {
         $restored = $this->drafts->restore($token);
@@ -267,22 +279,49 @@ class ImportController extends Controller
             ], 404);
         }
 
+        $rows = $restored['state']['cl'] ?? [];
+
         $groups = [];
+        $totalAnomali = 0;
+        $totalOtomatis = 0;
+        $totalBersih = 0;
 
-        foreach ($restored['state']['cl'] as $row) {
+        foreach ($rows as $row) {
             $catatan = $this->import->catatanCleansing($row);
+            $oto = $row['_KOTA_OTO'] ?? null;
 
-            if ($catatan === '') {
-                continue;
+            $grup = $this->import->grup($catatan, $oto);
+
+            [$skor, , $labelPrioritas] =
+                $this->import->kategoriMasalah($catatan);
+
+            if ($catatan !== '') {
+                $status = 'Perlu diperiksa';
+
+                $prioritas = match (true) {
+                    $skor >= 3 => 'Tinggi',
+                    $skor === 2 => 'Sedang',
+                    default => 'Rendah',
+                };
+
+                $totalAnomali++;
+            } elseif ($grup === 'Kota diubah otomatis (bukti kuat, info saja)') {
+                $status = 'Informasi otomatis';
+                $prioritas = 'Informasi';
+
+                $totalOtomatis++;
+            } else {
+                $status = 'Bersih';
+                $prioritas = 'Tidak ada';
+
+                $totalBersih++;
             }
-
-            $grup = $this->import->grup(
-                $catatan,
-                $row['_KOTA_OTO'] ?? null
-            );
 
             $row['_CATATAN_REVIEW'] = $catatan;
             $row['_GRUP_REVIEW'] = $grup;
+            $row['_STATUS_REVIEW'] = $status;
+            $row['_PRIORITAS_REVIEW'] = $prioritas;
+            $row['_LABEL_PRIORITAS'] = $labelPrioritas;
 
             $groups[$grup][] = $row;
         }
@@ -290,15 +329,19 @@ class ImportController extends Controller
         return response()->json([
             'success' => true,
             'data' => [
-                'total_anomali' => array_sum(
-                    array_map('count', $groups)
-                ),
+                'total_data' => count($rows),
+                'total_anomali' => $totalAnomali,
+                'total_otomatis' => $totalOtomatis,
+                'total_bersih' => $totalBersih,
                 'groups' => $groups,
                 'urutan_grup' => $this->import->urutanGrup(),
             ],
         ]);
     }
 
+    /**
+     * Menyimpan perubahan data hasil cleansing.
+     */
     public function edit(Request $request, string $token)
     {
         $restored = $this->drafts->restore($token);
@@ -317,6 +360,23 @@ class ImportController extends Controller
             'PNAMLANG_AKHIR' => ['sometimes', 'nullable', 'string', 'max:500'],
         ]);
 
+        // Validasi KOTA_BARU berdasarkan daftar resmi master wilayah.
+        if (
+            array_key_exists('KOTA_BARU', $data) &&
+            trim($data['KOTA_BARU'] ?? '') !== ''
+        ) {
+            $kota = $this->pedoman->normalizeOfficial($data['KOTA_BARU']);
+
+            if (!$this->pedoman->isOfficial($kota)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Kota tidak tersedia dalam master wilayah. Silakan pilih kota dari daftar.',
+                ], 422);
+            }
+
+            $data['KOTA_BARU'] = $kota;
+        }
+
         $edit = array_intersect_key($data, array_flip([
             'KOTA_BARU',
             'SEGMENT_BARU',
@@ -330,7 +390,7 @@ class ImportController extends Controller
             ], 422);
         }
 
-        $rows = $restored['state']['cl'];
+        $rows = $restored['state']['cl'] ?? [];
         $found = false;
         $updatedRow = null;
 
@@ -365,6 +425,10 @@ class ImportController extends Controller
         }
 
         $catatan = $this->import->catatanCleansing($updatedRow);
+        $grup = $this->import->grup(
+            $catatan,
+            $updatedRow['_KOTA_OTO'] ?? null
+        );
 
         return response()->json([
             'success' => true,
@@ -372,10 +436,7 @@ class ImportController extends Controller
             'data' => [
                 'row' => $updatedRow,
                 'catatan_review' => $catatan,
-                'grup_review' => $this->import->grup(
-                    $catatan,
-                    $updatedRow['_KOTA_OTO'] ?? null
-                ),
+                'grup_review' => $grup,
             ],
         ]);
     }

@@ -12,24 +12,43 @@ class PedomanService
     public function __construct()
     {
         $rows = DB::table('pedoman_wilayah')
-            ->select('PROVINSI', 'KAB_KOTA', 'KODE_PROVINSI', 'KODE_KAB_KOTA')
+            ->select(
+                'PROVINSI',
+                'KAB_KOTA',
+                'KODE_PROVINSI',
+                'KODE_KAB_KOTA'
+            )
+            ->whereNotNull('KAB_KOTA')
             ->get();
 
         foreach ($rows as $row) {
             $official = $this->normalizeOfficial($row->KAB_KOTA);
-            $base = $this->baseName($official);
 
-            if ($base === '') {
+            if ($official === '') {
                 continue;
             }
 
-            $this->byBase[$base][] = $official;
-            $this->officialNames[$official] = true;
+            $this->officialNames[$official] = [
+                'provinsi' => $row->PROVINSI,
+                'kab_kota' => $official,
+                'kode_provinsi' => $row->KODE_PROVINSI,
+                'kode_kab_kota' => $row->KODE_KAB_KOTA,
+            ];
+
+            $base = $this->baseName($official);
+
+            if ($base !== '') {
+                $this->byBase[$base][] = $official;
+            }
+        }
+
+        foreach ($this->byBase as $base => $names) {
+            $this->byBase[$base] = array_values(array_unique($names));
         }
     }
 
     /**
-     * Normalisasi prefix administratif.
+     * Normalisasi nama kabupaten/kota.
      */
     public function normalizeOfficial(?string $value): string
     {
@@ -37,63 +56,59 @@ class PedomanService
             return '';
         }
 
-        $s = strtoupper(trim(preg_replace('/\s+/', ' ', $value)));
+        $s = strtoupper(trim($value));
 
-        $s = preg_replace(
-            '/^KOTA (ADMINISTRASI|ADM\.?) /',
-            'KOTA ',
-            $s
-        );
+        $s = preg_replace('/\s+/', ' ', $s);
 
-        $s = preg_replace(
-            '/^(KABUPATEN|KAB)(\.\s*|\s+)/',
-            'KAB. ',
-            $s
-        );
+        $s = preg_replace('/^KOTA (ADMINISTRASI|ADM\.?)\s+/', 'KOTA ', $s);
+
+        $s = preg_replace('/^(KABUPATEN|KAB)(\.\s*|\s+)/', 'KAB. ', $s);
+
+        $s = preg_replace('/^KOTA\s+/', 'KOTA ', $s);
 
         return trim($s);
     }
 
     /**
-     * Mengambil prefix jenis wilayah.
-     * Return: KAB, KOTA, atau string kosong.
+     * Mengambil jenis prefix wilayah.
      */
-    public function prefixType(string $value): string
+    private function prefixType(string $value): string
     {
-        $s = $this->normalizeOfficial($value);
-
-        if (preg_match('/^(KAB|KOTA)\.?\s+/', $s, $matches)) {
-            return $matches[1];
+        if (preg_match('/^(KAB|KOTA)\.?\s+/', $value, $matches)) {
+            return str_replace('.', '', $matches[1]);
         }
 
         return '';
     }
 
     /**
-     * Mengambil nama dasar tanpa prefix/tanda baca.
-     * Contoh: KAB. BOGOR -> BOGOR
+     * Mengambil nama dasar wilayah tanpa prefix.
+     * Dapat dipanggil oleh service lain.
      */
     public function baseName(string $value): string
     {
-        $s = $this->normalizeOfficial($value);
-
-        $s = preg_replace('/^(KAB|KOTA)\.?\s+/', '', $s);
-
-        return preg_replace('/[^A-Z0-9]/', '', $s);
+        return trim(
+            preg_replace('/^(KAB|KOTA)\.?\s+/', '', $value)
+        );
     }
 
     /**
-     * Mengembalikan kandidat wilayah dari database berdasarkan nama dasar.
+     * Mencari kandidat nama wilayah dari master.
      */
-    public function candidates(string $value): array
+    public function candidates(?string $value): array
     {
-        $base = $this->baseName($value);
+        if ($value === null || trim($value) === '') {
+            return [];
+        }
+
+        $normalized = $this->normalizeOfficial($value);
+        $base = $this->baseName($normalized);
 
         return $this->byBase[$base] ?? [];
     }
 
     /**
-     * Kanonisasi wilayah berdasarkan pedoman database.
+     * Mengubah nama wilayah menjadi nama resmi jika cocok.
      */
     public function canonicalize(?string $value): ?string
     {
@@ -115,7 +130,6 @@ class PedomanService
             return $normalized;
         }
 
-        // Jika hanya ada satu kandidat, gunakan nama resmi.
         if (count($candidates) === 1) {
             $candidate = $candidates[0];
 
@@ -123,11 +137,9 @@ class PedomanService
                 return $candidate;
             }
 
-            // Prefix input bertentangan dengan data pedoman.
             return $normalized;
         }
 
-        // Jika nama ambigu, gunakan prefix untuk menentukan jenis wilayah.
         if ($prefix !== '') {
             foreach ($candidates as $candidate) {
                 if (str_starts_with($candidate, $prefix)) {
@@ -136,16 +148,29 @@ class PedomanService
             }
         }
 
-        // Ambigu dan tidak memiliki prefix: jangan menebak.
         return $normalized;
     }
 
     /**
-     * Apakah nama wilayah exact match terhadap pedoman?
+     * Memastikan nama wilayah terdaftar di master.
      */
     public function isOfficial(string $value): bool
     {
-        return isset($this->officialNames[$this->normalizeOfficial($value)]);
+        return isset(
+            $this->officialNames[$this->normalizeOfficial($value)]
+        );
+    }
+
+    /**
+     * Mengambil seluruh nama kabupaten/kota resmi.
+     */
+    public function allOfficialNames(): array
+    {
+        $names = array_keys($this->officialNames);
+
+        sort($names);
+
+        return $names;
     }
 
     /**
@@ -157,7 +182,10 @@ class PedomanService
             'total_wilayah' => count($this->officialNames),
             'total_base' => count($this->byBase),
             'ambiguous_base' => count(
-                array_filter($this->byBase, fn ($items) => count($items) > 1)
+                array_filter(
+                    $this->byBase,
+                    fn ($items) => count($items) > 1
+                )
             ),
         ];
     }

@@ -40,7 +40,7 @@
             </summary>
 
             <div class="submenu">
-                <a href="#"
+                <a href="/unggah-data-baru"
                    class="submenu-item {{ request()->is('unggah-data-baru*') ? 'active' : '' }}">
                     Unggah Data Baru
                 </a>
