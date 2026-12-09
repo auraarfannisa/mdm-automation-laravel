@@ -2335,7 +2335,6 @@ a {
     }
 }
 
-
 /* ========================================
    UNDUH DATA
 ======================================== */
@@ -3387,4 +3386,75 @@ a {
         align-items: flex-start;
         flex-direction: column;
     }
+}
+
+/* Pagination Monitoring */
+.pagination-preview svg {
+    width: 16px !important;
+    height: 16px !important;
+    display: inline-block;
+}
+
+.pagination-preview a,
+.pagination-preview span {
+    font-size: 13px;
+}
+
+/* Custom Pagination */
+.pagination-preview {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+}
+
+.custom-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 5px;
+    flex-wrap: wrap;
+}
+
+.custom-pagination a,
+.custom-pagination span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 30px;
+    height: 30px;
+    padding: 0 8px;
+    border-radius: 6px;
+    font-size: 13px;
+    text-decoration: none;
+    box-sizing: border-box;
+}
+
+.custom-pagination .pagination-number {
+    color: #64748b;
+}
+
+.custom-pagination .pagination-number:hover {
+    background: #f1f5f9;
+    color: #2563eb;
+}
+
+.custom-pagination .pagination-number.active {
+    background: #eff6ff;
+    color: #2563eb;
+    font-weight: 600;
+}
+
+.custom-pagination .pagination-arrow {
+    font-size: 20px;
+    color: #64748b;
+}
+
+.custom-pagination .pagination-arrow.disabled {
+    color: #cbd5e1;
+}
+
+.custom-pagination .pagination-dots {
+    color: #64748b;
+    min-width: 15px;
+    padding: 0;
 }
