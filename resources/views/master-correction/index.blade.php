@@ -163,6 +163,10 @@
 
 </div>
 
+{{-- DAFTAR SARAN AUTOCOMPLETE --}}
+<datalist id="cityOptionsList"></datalist>
+<datalist id="segmentOptionsList"></datalist>
+
 @endsection
 
 @push('scripts')
@@ -180,11 +184,21 @@ document.addEventListener('DOMContentLoaded', function () {
     const saveButton = document.getElementById('correctionSaveButton');
     const messageElement = document.getElementById('correctionMessage');
 
+    const cityDatalist = document.getElementById('cityOptionsList');
+    const segmentDatalist = document.getElementById('segmentOptionsList');
+
     let rows = [];
     let edits = {};
     let currentPage = 1;
     const perPage = 20;
     let isLoading = false;
+
+    let cityOptions = [];
+    let segmentOptions = [];
+
+    // ==========================================
+    // HELPER
+    // ==========================================
 
     function escapeHtml(value) {
         return String(value ?? '').replace(/[&<>"']/g, function (char) {
@@ -228,6 +242,81 @@ document.addEventListener('DOMContentLoaded', function () {
         return edits[row.ID_STR_OUTLET]?.[field] ?? row[field] ?? '';
     }
 
+    // ==========================================
+    // AUTOCOMPLETE OPTIONS
+    // ==========================================
+
+    function normalizeOptions(options) {
+        const normalized = options.map(option => {
+            if (typeof option === 'object' && option !== null) {
+                return String(
+                    option.value ?? option.nama ?? option.name ?? ''
+                );
+            }
+
+            return String(option ?? '');
+        }).filter(option => option !== '');
+
+        return [...new Set(normalized)];
+    }
+
+    function buildDatalistOptions(options) {
+        return normalizeOptions(options).map(option => `
+            <option value="${escapeHtml(option)}"></option>
+        `).join('');
+    }
+
+    // ==========================================
+    // LOAD MASTER WILAYAH DAN SEGMENT
+    // ==========================================
+
+    async function loadReferenceOptions() {
+        try {
+            const [cityResponse, segmentResponse] = await Promise.all([
+                fetch('/api/references/regions'),
+                fetch('/api/references/segments')
+            ]);
+
+            const cityResult = await cityResponse.json();
+            const segmentResult = await segmentResponse.json();
+
+            if (!cityResponse.ok || !cityResult.success) {
+                throw new Error('Gagal mengambil master wilayah.');
+            }
+
+            if (!segmentResponse.ok || !segmentResult.success) {
+                throw new Error('Gagal mengambil master segment.');
+            }
+
+            cityOptions = normalizeOptions(
+                cityResult.data.options || []
+            );
+
+            // Menggunakan segment resmi dari master database.
+            segmentOptions = normalizeOptions(
+                segmentResult.data.official || []
+            );
+
+            cityDatalist.innerHTML =
+                buildDatalistOptions(cityOptions);
+
+            segmentDatalist.innerHTML =
+                buildDatalistOptions(segmentOptions);
+
+            return true;
+
+        } catch (error) {
+            showMessage(error.message, 'error');
+            return false;
+        }
+    }
+
+    const referenceOptionsPromise = loadReferenceOptions();
+
+    // ==========================================
+    // PARAMETER PENCARIAN
+    // ==========================================
+
     function buildSearchParams() {
         const params = new URLSearchParams({
             limit: '300'
@@ -251,6 +340,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
         return params;
     }
+
+    // ==========================================
+    // RENDER TABEL
+    // ==========================================
 
     function renderTable() {
         const totalPages = Math.max(1, Math.ceil(rows.length / perPage));
@@ -319,21 +412,27 @@ document.addEventListener('DOMContentLoaded', function () {
 
                     <td>
                         <input
-                            class="correction-cell-input"
+                            class="correction-cell-input correction-autocomplete"
                             type="text"
+                            list="cityOptionsList"
                             data-id="${id}"
                             data-field="KOTA_BARU"
                             value="${escapeHtml(getCurrentValue(row, 'KOTA_BARU'))}"
+                            placeholder="Ketik nama kota..."
+                            autocomplete="off"
                         >
                     </td>
 
                     <td>
                         <input
-                            class="correction-cell-input"
+                            class="correction-cell-input correction-autocomplete"
                             type="text"
+                            list="segmentOptionsList"
                             data-id="${id}"
                             data-field="SEGMENT_BARU"
                             value="${escapeHtml(getCurrentValue(row, 'SEGMENT_BARU'))}"
+                            placeholder="Ketik segment..."
+                            autocomplete="off"
                         >
                     </td>
 
@@ -347,8 +446,22 @@ document.addEventListener('DOMContentLoaded', function () {
         updatePending();
     }
 
+    // ==========================================
+    // PENCARIAN DATA
+    // ==========================================
+
     async function searchData() {
         if (isLoading) return;
+
+        const referencesReady = await referenceOptionsPromise;
+
+        if (!referencesReady) {
+            showMessage(
+                'Master wilayah dan segment belum berhasil dimuat. Silakan muat ulang halaman.',
+                'error'
+            );
+            return;
+        }
 
         if (Object.keys(edits).length > 0) {
             const confirmed = confirm(
@@ -407,13 +520,18 @@ document.addEventListener('DOMContentLoaded', function () {
                     </td>
                 </tr>
             `;
+
         } finally {
             isLoading = false;
             updatePending();
         }
     }
 
-    tableBody.addEventListener('input', function (event) {
+    // ==========================================
+    // MENCATAT PERUBAHAN INPUT
+    // ==========================================
+
+    function handleCellEdit(event) {
         const input = event.target;
 
         if (!input.matches('.correction-cell-input')) return;
@@ -445,7 +563,14 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         updatePending();
-    });
+    }
+
+    tableBody.addEventListener('input', handleCellEdit);
+    tableBody.addEventListener('change', handleCellEdit);
+
+    // ==========================================
+    // MUAT ULANG DATA SETELAH DISIMPAN
+    // ==========================================
 
     async function searchDataAfterSave() {
         const params = buildSearchParams();
@@ -467,6 +592,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
         renderTable();
     }
+
+    // ==========================================
+    // SIMPAN PERUBAHAN
+    // ==========================================
 
     async function saveChanges() {
         if (Object.keys(edits).length === 0 || isLoading) return;
@@ -567,6 +696,10 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
+    // ==========================================
+    // TOMBOL PENCARIAN
+    // ==========================================
+
     document.getElementById('correctionSearchButton')
         .addEventListener('click', searchData);
 
@@ -582,6 +715,10 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
     });
+
+    // ==========================================
+    // RESET
+    // ==========================================
 
     document.getElementById('correctionResetButton')
         .addEventListener('click', function () {
@@ -619,7 +756,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
             document.getElementById('correctionFooterInfo').textContent =
                 'Menampilkan 0 data';
+
+            document.getElementById('correctionPageInfo').textContent = '1';
         });
+
+    // ==========================================
+    // SIMPAN DAN PAGINATION
+    // ==========================================
 
     saveButton.addEventListener('click', saveChanges);
 
@@ -640,6 +783,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
 
     updatePending();
+
 });
 </script>
 @endpush

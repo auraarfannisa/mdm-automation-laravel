@@ -52,25 +52,34 @@
             </div>
         </details>
 
-        {{-- MONITORING --}}
-        <p class="menu-heading">MONITORING</p>
 
-        <details class="menu-group"
-            {{ request()->is('riwayat*') ? 'open' : '' }}>
 
-            <summary class="menu-item">
-                <span class="menu-icon">◷</span>
-                <span class="menu-title">Riwayat & Unduh</span>
-                <span class="menu-arrow">⌄</span>
-            </summary>
+{{-- MONITORING --}}
+<p class="menu-heading">MONITORING</p>
 
-            <div class="submenu">
-                <a href="#" class="submenu-item">Riwayat Penyimpanan</a>
-                <a href="#" class="submenu-item">Riwayat Perubahan</a>
-                <a href="#" class="submenu-item">Riwayat Ganti ID</a>
-                <a href="#" class="submenu-item">Riwayat Proses</a>
-            </div>
-        </details>
+<details class="menu-group"
+    {{ request()->is('unduh-data*') || request()->is('riwayat-aktivitas*') ? 'open' : '' }}>
+
+    <summary class="menu-item">
+        <span class="menu-icon">◷</span>
+        <span class="menu-title">Riwayat & Unduh</span>
+        <span class="menu-arrow">⌄</span>
+    </summary>
+
+    <div class="submenu">
+        <a href="{{ route('history.download') }}"
+           class="submenu-item {{ request()->is('unduh-data*') ? 'active' : '' }}">
+            Unduh Data
+        </a>
+
+        <a href="{{ route('history.activity') }}"
+           class="submenu-item {{ request()->is('riwayat-aktivitas*') ? 'active' : '' }}">
+            Riwayat Aktivitas
+        </a>
+    </div>
+</details>
+
+
 
         {{-- SYSTEM --}}
         <p class="menu-heading">SYSTEM</p>

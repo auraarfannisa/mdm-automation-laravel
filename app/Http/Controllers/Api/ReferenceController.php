@@ -13,13 +13,16 @@ class ReferenceController extends Controller
         private SegmentService $segments,
     ) {}
 
-    public function regions()
-    {
-        return response()->json([
-            'success' => true,
-            'data' => $this->pedoman->stats(),
-        ]);
-    }
+public function regions()
+{
+    return response()->json([
+        'success' => true,
+        'data' => [
+            'options' => $this->pedoman->allOfficialNames(),
+            'stats' => $this->pedoman->stats(),
+        ],
+    ]);
+}
 
     public function segments()
     {
