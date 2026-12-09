@@ -45,7 +45,7 @@
                     Unggah Data Baru
                 </a>
 
-                <a href="#"
+                <a href="/koreksi-data-master"
                    class="submenu-item {{ request()->is('koreksi-data-master*') ? 'active' : '' }}">
                     Koreksi Data Master
                 </a>

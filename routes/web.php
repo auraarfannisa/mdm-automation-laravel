@@ -13,3 +13,5 @@ Route::get('/', [DashboardController::class, 'index']);
 Route::get('/master-outlet-preview', [MasterOutletPageController::class, 'index']);
 
 Route::view('/unggah-data-baru', 'data-management.upload');
+
+Route::view('/koreksi-data-master', 'master-correction.index');
