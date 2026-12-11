@@ -384,7 +384,7 @@ class MasterOutletService
      * Terapkan rencana simpan dalam SATU transaksi (gagal = batal semua).
      *
      * $plan: updates[] {id_lama,id_baru,nama,kota,segmen}, inserts[] (baris + _NEW_ID), log[], id_changes[], stats[]
-     * $meta: nama_file, hash_file, batch_week, ringkasan
+     * $meta: nama_file, hash_file, batch_week, ringkasan, hasil_cleansing
      */
     public function applyBatch(array $plan, array $meta): int
     {
@@ -393,18 +393,39 @@ class MasterOutletService
 
         return DB::transaction(function () use ($plan, $meta, $waktu) {
             $this->ensureAuditColumns();
-            DB::select('SELECT pg_advisory_xact_lock(?)', [self::LOCK_KEY]);
-            $this->assertIdsFree($plan);
-            $nUpd = $this->applyUpdates($plan['updates'] ?? [], $waktu);
-            $nIns = $this->insertRows($plan['inserts'] ?? [], (string) ($meta['batch_week'] ?? ''), $waktu);
 
-            return $this->history->recordBatch([
+            DB::select('SELECT pg_advisory_xact_lock(?)', [self::LOCK_KEY]);
+
+            $this->assertIdsFree($plan);
+
+            $nUpd = $this->applyUpdates($plan['updates'] ?? [], $waktu);
+
+            $nIns = $this->insertRows(
+                $plan['inserts'] ?? [],
+                (string) ($meta['batch_week'] ?? ''),
+                $waktu
+            );
+
+            // Catat riwayat batch seperti sebelumnya.
+            $batchId = $this->history->recordBatch([
                 'jenis' => 'UPDATE',
                 'batch_week' => $meta['batch_week'] ?? '',
                 'nama_file' => $meta['nama_file'] ?? '',
                 'hash_file' => $meta['hash_file'] ?? '',
-                'ringkasan' => ($meta['ringkasan'] ?? '') . "; baris master diubah: {$nUpd}; baris ditambah: {$nIns}",
+                'ringkasan' => ($meta['ringkasan'] ?? '')
+                    . "; baris master diubah: {$nUpd}; baris ditambah: {$nIns}",
             ], $plan['log'] ?? [], $plan['id_changes'] ?? []);
+
+            // Arsip hasil cleansing hanya dibuat setelah perubahan master berhasil.
+            // Karena berada dalam transaksi yang sama, kegagalan arsip akan membatalkan
+            // seluruh perubahan master dan riwayat batch.
+            $this->history->recordCleansing(
+                $batchId,
+                $meta,
+                $meta['hasil_cleansing'] ?? []
+            );
+
+            return $batchId;
         });
     }
 

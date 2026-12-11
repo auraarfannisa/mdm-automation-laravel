@@ -303,13 +303,17 @@ class MatchingController extends Controller
                 ], 422);
             }
 
-            $batchId = $this->master->applyBatch($plan, [
-                'batch_week' => $state['batch_week'] ?? now('Asia/Jakarta')->format('o-\WW'),
-                'nama_file' => $state['nama_file'] ?? 'IMPORT',
-                'hash_file' => $state['hash'] ?? '',
-                'ringkasan' => 'Commit matching dari API',
-            ]);
+            // Simpan perubahan master sekaligus arsip hasil cleansing.
+            // Arsip hanya dibuat setelah proses simpan master berhasil.
+$batchId = $this->master->applyBatch($plan, [
+    'batch_week' => $state['batch_week'] ?? now('Asia/Jakarta')->format('o-\WW'),
+    'nama_file' => $state['nama_file'] ?? 'IMPORT',
+    'hash_file' => $state['hash'] ?? '',
+    'ringkasan' => 'Commit matching dari API',
+    'hasil_cleansing' => $state['cl'] ?? [],
+]);
 
+            // Draft dan file upload dihapus setelah transaksi master berhasil.
             $this->drafts->delete($token);
             Storage::disk('local')->delete("mdm-imports/{$token}.xlsx");
 

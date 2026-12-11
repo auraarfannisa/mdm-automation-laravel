@@ -59,7 +59,20 @@ Route::prefix('history')->group(function () {
 });
 
 // EXPORT
+// Unduh seluruh data master outlet
 Route::get('/export/master-outlets', [ExportController::class, 'masterOutlets']);
+
+// Riwayat hasil cleansing yang sudah berhasil disimpan ke master
+Route::get('/export/cleansing/history', [
+    ExportController::class,
+    'cleansingHistory'
+]);
+
+// Unduh arsip hasil cleansing berdasarkan ID
+Route::get('/export/cleansing/{id}/download', [
+    ExportController::class,
+    'downloadCleansing'
+])->whereNumber('id');
 
 // REFERENCES
 Route::prefix('references')->group(function () {

@@ -15,11 +15,14 @@ class DashboardController extends Controller
             ->count('ID_STR_OUTLET');
 
         $dataSegment = $master->query()
-            ->selectRaw('
-                COALESCE(NULLIF(TRIM("SEGMENT"::text), \'\'), \'Belum Diisi\') AS segment,
+            ->selectRaw("
+                COALESCE(
+                    NULLIF(TRIM(\"SEGMENT_BARU\"::text), ''),
+                    'Belum Diisi'
+                ) AS segment,
                 COUNT(*) AS total
-            ')
-            ->groupBy('SEGMENT')
+            ")
+            ->groupBy('SEGMENT_BARU')
             ->orderByDesc('total')
             ->get();
 
