@@ -3388,3 +3388,48 @@ a {
         flex-direction: column;
     }
 }
+
+/* FORMAT UNDUHAN DATA */
+.download-format-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.download-format-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 8px 12px;
+    border: 1px solid #BFDBFE;
+    border-radius: 7px;
+    background: #EFF6FF;
+    color: #2563EB;
+    font-size: 11px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+.download-format-link:hover {
+    background: #2563EB;
+    border-color: #2563EB;
+    color: #FFFFFF;
+}
+
+@media (max-width: 480px) {
+    .download-card-footer {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .download-format-actions {
+        width: 100%;
+    }
+
+    .download-format-link {
+        flex: 1;
+    }
+}

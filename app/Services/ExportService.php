@@ -277,16 +277,35 @@ class ExportService
     }
 
     /** Ekspor master (streaming dari DB) dengan filter. Kembalikan generator baris yang sudah difilter & dirapatkan. */
-    public function masterRows(MasterOutletService $master, array $conds = [], string $mode = 'AND'): \Generator
-    {
-        $src = (function () use ($master) {
-            foreach ($master->query()->cursor() as $r) {
-                yield $this->rapatkan((array) $r);
-            }
-        })();
+/**
+ * Ambil data master outlet untuk export.
+ * Hanya mengambil kolom yang diperlukan agar lebih efisien.
+ */
+public function masterRows(
+    MasterOutletService $master,
+    array $conds = [],
+    string $mode = 'AND',
+    array $columns = []
+): \Generator {
+    $select = array_values(array_unique(array_filter(array_merge(
+        $columns,
+        array_column($conds, 'kolom')
+    ))));
 
-        yield from $this->filter($src, $conds, $mode);
-    }
+    $src = (function () use ($master, $select) {
+        $query = $master->query();
+
+        if (!empty($select)) {
+            $query->select($select);
+        }
+
+        foreach ($query->cursor() as $row) {
+            yield (array) $row;
+        }
+    })();
+
+    yield from $this->filter($src, $conds, $mode);
+}
 
     /** Workbook hasil update (setara to_excel_bytes). $plan = hasil OutletMatchingService::buildPlan. */
     public function resultWorkbook(array $plan, ?string $path = null): string
