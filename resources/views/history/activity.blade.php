@@ -15,7 +15,7 @@
             </div>
 
             <h1>Riwayat Aktivitas</h1>
-            <p>Pantau seluruh aktivitas pengelolaan data yang dilakukan dalam sistem.</p>
+            <p>Menampilkan aktivitas pemrosesan dan perubahan data master.</p>
         </div>
     </div>
 
@@ -25,8 +25,8 @@
         <div>
             <h3>Catatan Aktivitas Sistem</h3>
             <p>
-                Halaman ini menyimpan catatan proses pengolahan data,
-                perubahan informasi master, perubahan ID, dan aktivitas unduhan.
+                Halaman ini mencatat aktivitas proses data,
+                perubahan informasi data master, dan perubahan ID outlet.
             </p>
         </div>
     </div>
@@ -59,22 +59,22 @@
         </div>
 
         <div class="activity-summary-card">
-            <span class="activity-summary-icon summary-download">↓</span>
+            <span class="activity-summary-icon summary-id">⇄</span>
             <div>
-                <span>Unduhan</span>
-                <strong id="activityDownload">0</strong>
+                <span>Perubahan ID</span>
+                <strong id="activityId">0</strong>
             </div>
         </div>
 
     </div>
 
     {{-- RIWAYAT --}}
-    <div class="activity-panel">
+    <section class="panel outlet-panel">
 
-        <div class="activity-panel-heading">
+        <div class="panel-header outlet-header">
             <div>
-                <h2>Daftar Aktivitas</h2>
-                <p>Temukan aktivitas berdasarkan kategori atau kata kunci.</p>
+                <h3>Daftar Aktivitas</h3>
+                <p>Riwayat aktivitas pemrosesan dan perubahan data master berdasarkan aktivitas terbaru.</p>
             </div>
         </div>
 
@@ -88,7 +88,6 @@
                     <option value="proses">Proses Data</option>
                     <option value="perubahan">Perubahan Data</option>
                     <option value="id">Perubahan ID</option>
-                    <option value="unduhan">Unduhan</option>
                 </select>
             </div>
 
@@ -116,27 +115,27 @@
 
         </div>
 
-        {{-- TABEL --}}
-        <div class="activity-table-wrapper">
-            <table class="activity-table">
+        
+        {{-- TABLE --}}
+        <div class="table-responsive">
+            <table class="outlet-table">
                 <thead>
                     <tr>
-                        <th>WAKTU</th>
-                        <th>AKTIVITAS</th>
-                        <th>DESKRIPSI</th>
-                        <th>PENGGUNA</th>
-                        <th>STATUS</th>
+                        <th>No.</th>
+                        <th>Waktu Aktivitas</th>
+                        <th>Kategori</th>
+                        <th>Jenis Aktivitas</th>
+                        <th>Deskripsi</th>
                     </tr>
                 </thead>
 
                 <tbody id="activityTableBody">
                     <tr>
-                        <td colspan="5">
-                            <div class="activity-empty">
-                                <div class="activity-empty-icon">◷</div>
-                                <h3>Memuat Riwayat Aktivitas</h3>
-                                <p>Mohon tunggu, sistem sedang mengambil data.</p>
-                            </div>
+                        <td colspan="5" style="text-align: center; padding: 40px;">
+                            <strong>Memuat Riwayat Aktivitas</strong>
+                            <p style="margin-top: 6px;">
+                                Mohon tunggu, sistem sedang mengambil data.
+                            </p>
                         </td>
                     </tr>
                 </tbody>
@@ -144,11 +143,12 @@
         </div>
 
         {{-- FOOTER --}}
-        <div class="activity-table-footer">
-            <span id="activityFooterInfo">Memuat aktivitas...</span>
+        <div class="outlet-table-footer">
+            <span id="activityFooterInfo">
+                Memuat aktivitas...
+            </span>
         </div>
-
-    </div>
+    </section>
 
 </div>
 
@@ -167,7 +167,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const totalElement = document.getElementById('activityTotal');
     const processElement = document.getElementById('activityProcess');
     const changeElement = document.getElementById('activityChange');
-    const downloadElement = document.getElementById('activityDownload');
+    const idElement = document.getElementById('activityId');
 
     let activities = [];
 
@@ -187,19 +187,36 @@ document.addEventListener('DOMContentLoaded', function () {
         return Number(value || 0).toLocaleString('id-ID');
     }
 
+    function parseDate(value) {
+        if (!value) return null;
+
+        // Data service menggunakan format Y-m-d H:i:s dalam WIB.
+        const normalized = String(value).replace(' ', 'T');
+        const date = new Date(normalized);
+
+        return isNaN(date.getTime()) ? null : date;
+    }
+
     function formatDate(value) {
-        if (!value) return '-';
+        const date = parseDate(value);
 
-        const text = String(value);
-        const parts = text.split(' ');
+        if (!date) return '-';
 
-        if (parts.length < 2) return text;
-
-        return `${parts[0]} ${parts[1]}`;
+        return new Intl.DateTimeFormat('id-ID', {
+            timeZone: 'Asia/Jakarta',
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false
+        }).format(date).replace(/\./g, ':');
     }
 
     function getDateOnly(value) {
         if (!value) return '';
+
+        // Format waktu dari service sudah menggunakan WIB.
         return String(value).substring(0, 10);
     }
 
@@ -227,59 +244,65 @@ document.addEventListener('DOMContentLoaded', function () {
         return result.data;
     }
 
-    function addBatchActivities(batches, logs) {
-
-        const logCounts = {};
-
-        // Hitung detail log untuk setiap batch.
-        (logs || []).forEach(log => {
-            const batchId = String(log.batch_id ?? '');
-
-            if (!batchId) return;
-
-            logCounts[batchId] = (logCounts[batchId] || 0) + 1;
-        });
+    function addBatchActivities(batches) {
 
         (batches || []).forEach(batch => {
 
-            const jenis = String(batch.jenis || '').toUpperCase();
-
-            const isCorrection = jenis === 'KOREKSI';
-
-            const batchId = String(batch.id ?? '');
+            const jenis = String(batch.jenis || 'PROSES').toUpperCase();
 
             const filename = batch.nama_file || '-';
             const summary = batch.ringkasan || '';
 
-            let description = '';
-
-            if (summary) {
-                description = summary;
-            } else {
-                description = `File: ${filename}`;
-            }
-
-            if (logCounts[batchId]) {
-                description +=
-                    ` • ${formatNumber(logCounts[batchId])} detail perubahan`;
-            }
-
             activities.push({
                 waktu: batch.waktu,
-                kategori: isCorrection ? 'perubahan' : 'proses',
-                aktivitas: isCorrection
-                    ? 'Koreksi Data Master'
-                    : 'Penyimpanan Data',
-                deskripsi: description,
+                kategori: 'proses',
+                aktivitas: jenis === 'INISIALISASI'
+                    ? 'Inisialisasi Data Master'
+                    : 'Pemrosesan Data Master',
+                deskripsi: summary || `File: ${filename}`,
                 pencarian: [
                     filename,
                     summary,
-                    batchId,
+                    batch.id,
                     jenis
                 ].join(' '),
-                pengguna: '—',
-                status: 'Berhasil',
                 urutan: Number(batch.id || 0)
+            });
+        });
+    }
+
+    function addLogActivities(logs) {
+
+        (logs || []).forEach(log => {
+
+            const jenis = String(log.jenis || '').toUpperCase();
+
+            // GANTI ID sudah direpresentasikan oleh riwayat_id.
+            // Hindari menampilkan aktivitas yang sama dua kali.
+            if (jenis === 'GANTI ID') {
+                return;
+            }
+
+            const isNewId = jenis === 'ID BARU';
+
+            const kategori = isNewId ? 'id' : 'perubahan';
+
+            const detail = log.detail || '-';
+            const outletId = log.id_str_outlet || '';
+
+            activities.push({
+                waktu: log.waktu,
+                kategori: kategori,
+                aktivitas: jenis,
+                deskripsi: detail,
+                pencarian: [
+                    log.nama_file,
+                    log.batch_id,
+                    jenis,
+                    outletId,
+                    detail
+                ].join(' '),
+                urutan: Number(log.id || 0)
             });
         });
     }
@@ -292,7 +315,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
             const batchId = String(item.batch_id ?? '');
 
-            // Kelompokkan perubahan ID berdasarkan batch.
             const key = batchId || [
                 item.nama_file || '',
                 item.waktu || ''
@@ -313,7 +335,6 @@ document.addEventListener('DOMContentLoaded', function () {
         Object.values(grouped).forEach(group => {
 
             const changes = group.changes;
-            const firstChange = changes[0];
 
             const examples = changes
                 .slice(0, 3)
@@ -326,34 +347,37 @@ document.addEventListener('DOMContentLoaded', function () {
                 `${formatNumber(changes.length)} perubahan ID`;
 
             if (examples) {
-                description += ` (${examples})`;
+                description += `: ${examples}`;
             }
 
             if (changes.length > 3) {
                 description += ', dan lainnya';
             }
 
-            if (group.namaFile) {
-                description += ` • File: ${group.namaFile}`;
-            }
+            const details = changes.map(item => [
+                item.id_lama,
+                item.id_baru,
+                item.pnamlang_lama,
+                item.pnamlang_baru,
+                item.kota_lama,
+                item.kota_baru,
+                item.segmen_lama,
+                item.segmen_baru,
+                item.sebab,
+                item.cust_id
+            ].join(' ')).join(' ');
 
             activities.push({
                 waktu: group.waktu,
                 kategori: 'id',
-                aktivitas: 'Perubahan ID',
+                aktivitas: 'Pergantian ID Outlet',
                 deskripsi: description,
                 pencarian: [
                     group.namaFile,
                     group.batchId,
-                    ...changes.map(item => [
-                        item.id_lama,
-                        item.id_baru,
-                        item.pnamlang_lama,
-                        item.pnamlang_baru
-                    ].join(' '))
+                    details,
+                    group.namaFile
                 ].join(' '),
-                pengguna: '—',
-                status: 'Berhasil',
                 urutan: Number(group.batchId || 0)
             });
         });
@@ -361,26 +385,25 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function updateSummary() {
 
-        const total = activities.length;
-
         const process = activities.filter(item =>
             item.kategori === 'proses'
         ).length;
 
         const change = activities.filter(item =>
-            item.kategori === 'perubahan' ||
+            item.kategori === 'perubahan'
+        ).length;
+
+        const id = activities.filter(item =>
             item.kategori === 'id'
         ).length;
 
-        // Belum ada endpoint pencatatan unduhan.
-        const download = activities.filter(item =>
-            item.kategori === 'unduhan'
-        ).length;
+        totalElement.textContent = formatNumber(
+            process + change + id
+        );
 
-        totalElement.textContent = formatNumber(total);
         processElement.textContent = formatNumber(process);
         changeElement.textContent = formatNumber(change);
-        downloadElement.textContent = formatNumber(download);
+        idElement.textContent = formatNumber(id);
     }
 
     function renderActivities() {
@@ -397,8 +420,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const searchableText = [
                 item.aktivitas,
                 item.deskripsi,
-                item.pencarian,
-                item.pengguna
+                item.pencarian
             ].join(' ').toLowerCase();
 
             const matchKeyword =
@@ -415,7 +437,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             tableBody.innerHTML = `
                 <tr>
-                    <td colspan="5">
+                    <td colspan="4">
                         <div class="activity-empty">
                             <div class="activity-empty-icon">◷</div>
                             <h3>Tidak Ada Aktivitas Ditemukan</h3>
@@ -437,8 +459,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const categoryLabel = {
                 proses: 'Proses Data',
                 perubahan: 'Perubahan Data',
-                id: 'Perubahan ID',
-                unduhan: 'Unduhan'
+                id: 'Perubahan ID'
             }[item.kategori] || 'Aktivitas';
 
             return `
@@ -450,24 +471,21 @@ document.addEventListener('DOMContentLoaded', function () {
                     </td>
 
                     <td>
+                        <span class="activity-category-label">
+                            ${escapeHtml(categoryLabel)}
+                        </span>
+                    </td>
+
+                    <td>
                         <div class="activity-name">
                             ${escapeHtml(item.aktivitas)}
                         </div>
-                        <small>${escapeHtml(categoryLabel)}</small>
                     </td>
 
                     <td>
                         <div class="activity-description">
                             ${escapeHtml(item.deskripsi)}
                         </div>
-                    </td>
-
-                    <td>${escapeHtml(item.pengguna)}</td>
-
-                    <td>
-                        <span class="activity-status">
-                            ${escapeHtml(item.status)}
-                        </span>
                     </td>
                 </tr>
             `;
@@ -481,7 +499,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         tableBody.innerHTML = `
             <tr>
-                <td colspan="5">
+                <td colspan="4">
                     <div class="activity-empty">
                         <h3>Memuat Riwayat Aktivitas</h3>
                         <p>Mohon tunggu sebentar...</p>
@@ -494,14 +512,17 @@ document.addEventListener('DOMContentLoaded', function () {
 
             const [batches, logs, idData] = await Promise.all([
                 fetchApi('/api/history/batches'),
-                fetchApi('/api/history/logs').catch(() => []),
+                fetchApi('/api/history/logs'),
                 fetchApi('/api/history/ids')
             ]);
 
             activities = [];
 
             addBatchActivities(
-                Array.isArray(batches) ? batches : [],
+                Array.isArray(batches) ? batches : []
+            );
+
+            addLogActivities(
                 Array.isArray(logs) ? logs : []
             );
 
@@ -511,10 +532,10 @@ document.addEventListener('DOMContentLoaded', function () {
                     : []
             );
 
-            // Aktivitas terbaru ditampilkan di bagian atas.
             activities.sort((a, b) => {
-                const dateA = new Date(a.waktu || 0).getTime();
-                const dateB = new Date(b.waktu || 0).getTime();
+
+                const dateA = parseDate(a.waktu)?.getTime() || 0;
+                const dateB = parseDate(b.waktu)?.getTime() || 0;
 
                 if (dateA !== dateB) return dateB - dateA;
 
@@ -528,7 +549,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             tableBody.innerHTML = `
                 <tr>
-                    <td colspan="5">
+                    <td colspan="4">
                         <div class="activity-empty">
                             <div class="activity-empty-icon">!</div>
                             <h3>Gagal Memuat Riwayat Aktivitas</h3>

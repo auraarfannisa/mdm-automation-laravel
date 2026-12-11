@@ -7,12 +7,14 @@ use App\Services\ExportService;
 use App\Services\MasterOutletService;
 use Illuminate\Http\Request;
 use Throwable;
+use App\Services\DownloadHistoryService;
 
 class ExportController extends Controller
 {
     public function __construct(
         private ExportService $export,
         private MasterOutletService $master,
+        private DownloadHistoryService $downloadHistory,
     ) {}
 
     public function masterOutlets(Request $request)
@@ -64,17 +66,22 @@ class ExportController extends Controller
             $format = $data['format'] ?? 'xlsx';
             $filename = 'MASTER_OUTLET_' . now('Asia/Jakarta')->format('Ymd_His');
 
+            $jumlahData = 0;
+
+            $selectedRows = $this->selectColumnsAndCount(
+                $rows,
+                $selected,
+                $jumlahData
+            );
+
             if ($format === 'csv') {
                 $path = $this->export->toCsv(
-                    $this->selectColumns($rows, $selected),
+                    $selectedRows,
                     null,
                     $filename
                 );
             } else {
-                $prepared = iterator_to_array(
-                    $this->selectColumns($rows, $selected),
-                    false
-                );
+                $prepared = iterator_to_array($selectedRows, false);
 
                 if (!empty($data['urut'])) {
                     if (!in_array($data['urut'], $available, true)) {
@@ -99,6 +106,27 @@ class ExportController extends Controller
                 );
             }
 
+            if ($jumlahData === 0) {
+                if (file_exists($path)) {
+                    unlink($path);
+                }
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Tidak ada data yang sesuai untuk diunduh.',
+                ], 404);
+            }
+
+            $this->downloadHistory->record(
+                empty($conditions) ? 'SELURUH DATA MASTER' : 'DATA SESUAI FILTER',
+                basename($path),
+                $jumlahData,
+                null,
+                'Format: ' . strtoupper($format)
+                    . '; Kolom: ' . implode(', ', $selected)
+                    . '; Mode filter: ' . ($data['mode'] ?? 'AND')
+            );
+
             return response()->download($path)->deleteFileAfterSend(true);
         } catch (Throwable $e) {
             report($e);
@@ -121,6 +149,77 @@ class ExportController extends Controller
             }
 
             yield $selected;
+        }
+    }
+
+    private function selectColumnsAndCount(
+        iterable $rows,
+        array $columns,
+        int &$count
+    ): \Generator {
+        foreach ($rows as $row) {
+            $selected = [];
+
+            foreach ($columns as $column) {
+                $selected[$column] = $row[$column] ?? null;
+            }
+
+            $count++;
+
+            yield $selected;
+        }
+    }
+
+    public function newOutlets(int $batchId)
+    {
+        try {
+            $history = app(\App\Services\BatchHistoryService::class);
+
+            $batch = \Illuminate\Support\Facades\DB::table('riwayat_batch')
+                ->where('id', $batchId)
+                ->first();
+
+            if (!$batch) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Batch tidak ditemukan.',
+                ], 404);
+            }
+
+            $rows = $history->idBaru($batchId);
+
+            if (empty($rows)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Tidak ada data baru pada batch ini.',
+                ], 404);
+            }
+
+            $filename = 'DATA_BARU_BATCH_' . $batchId . '_'
+                . now('Asia/Jakarta')->format('Ymd_His');
+
+            $path = $this->export->toXlsx([
+                'DATA_BARU' => $rows,
+            ], null, $filename);
+
+            $this->downloadHistory->record(
+                'DATA BARU',
+                basename($path),
+                count($rows),
+                $batchId,
+                'Unduhan data baru dari batch ' . $batchId
+            );
+
+            return response()->download($path)->deleteFileAfterSend(true);
+
+        } catch (\Throwable $e) {
+            report($e);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal membuat file data baru.',
+                'error' => config('app.debug') ? $e->getMessage() : null,
+            ], 500);
         }
     }
 }

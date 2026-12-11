@@ -103,7 +103,14 @@ class DraftService
             Cache::put("mdm.draft.sig.{$token}", $this->signature($state), now()->addDays(self::HARI));
 
             return ['state' => $state, 'waktu' => BatchHistoryService::wib($r->waktu)];
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            logger()->error('DraftService restore gagal', [
+                'token' => $token,
+                'error' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+
             return null;
         }
     }

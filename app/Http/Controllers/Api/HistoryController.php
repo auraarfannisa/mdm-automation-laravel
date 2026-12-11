@@ -73,4 +73,23 @@ class HistoryController extends Controller
             ],
         ]);
     }
+
+    public function downloadBatches()
+    {
+        try {
+            $history = app(\App\Services\BatchHistoryService::class);
+
+            return response()->json([
+                'success' => true,
+                'data' => $history->daftarBatchUpdate(),
+            ]);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal mengambil daftar batch.',
+            ], 500);
+        }
+    }
 }

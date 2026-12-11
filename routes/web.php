@@ -4,6 +4,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MasterOutletPageController;
+use App\Http\Controllers\MonitoringController;
 
 Route::get('/login', function () {
     return view('auth.login');
@@ -23,3 +24,13 @@ Route::view('/unduh-data', 'history.download')
 
 Route::view('/riwayat-aktivitas', 'history.activity')
     ->name('history.activity');
+
+// RIWAYAT & UNDUHAN
+Route::view('/unduh-data', 'history.download')
+    ->name('history.download');
+
+Route::view('/riwayat-aktivitas', 'history.activity')
+    ->name('history.activity');
+
+Route::get('/monitoring/riwayat-penyimpanan', [MonitoringController::class, 'riwayatPenyimpanan'])
+    ->name('monitoring.riwayat-penyimpanan'); 

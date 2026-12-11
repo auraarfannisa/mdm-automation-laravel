@@ -10,6 +10,8 @@ use App\Services\MasterOutletService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
+use App\Services\ExportService;
+use App\Services\DownloadHistoryService;
 
 class MatchingController extends Controller
 {
@@ -18,6 +20,8 @@ class MatchingController extends Controller
         private OutletMatchingService $matching,
         private OutletIdService $ids,
         private MasterOutletService $master,
+        private ExportService $export,
+        private DownloadHistoryService $downloadHistory,
     ) {}
 
     private function restore(string $token)
@@ -329,6 +333,74 @@ class MatchingController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Commit gagal. Data master tidak dianggap berhasil disimpan.',
+                'error' => config('app.debug') ? $e->getMessage() : null,
+            ], 500);
+        }
+    }
+
+    public function exportResult(string $token)
+    {
+        try {
+            $state = $this->restore($token);
+
+            if (!$state) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Draft tidak ditemukan atau sudah kedaluwarsa.',
+                ], 404);
+            }
+
+            if (
+                ($state['tahap'] ?? 0) < 2 ||
+                empty($state['run_args'])
+            ) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Draft belum menyelesaikan proses matching.',
+                ], 422);
+            }
+
+            $res = $this->matching->process(
+                $state['cl'],
+                $this->options($state)
+            );
+
+            $rv = $state['rv'] ?? ($res['calon'] ?? []);
+
+            $plan = $this->matching->buildPlan($res, $rv);
+
+            if (empty($plan['updates']) && empty($plan['inserts'])) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Tidak ada hasil proses yang dapat diunduh.',
+                ], 422);
+            }
+
+            $filename = 'HASIL_PROSES_' .
+                now('Asia/Jakarta')->format('Ymd_His');
+
+            $path = $this->export->resultWorkbook(
+                $plan,
+                null
+            );
+
+            $this->downloadHistory->record(
+                'HASIL PROSES',
+                basename($path),
+                count($plan['updates'] ?? []) +
+                    count($plan['inserts'] ?? []),
+                null,
+                'Unduhan hasil cleansing dan matching; Draft: ' . $token
+            );
+
+            return response()->download($path)->deleteFileAfterSend(true);
+
+        } catch (\Throwable $e) {
+            report($e);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal membuat file hasil proses.',
                 'error' => config('app.debug') ? $e->getMessage() : null,
             ], 500);
         }

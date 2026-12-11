@@ -31,6 +31,7 @@ Route::prefix('matching')->group(function () {
     Route::get('/{token}/result', [MatchingController::class, 'result']);
     Route::put('/{token}/review', [MatchingController::class, 'review']);
     Route::post('/{token}/commit', [MatchingController::class, 'commit']);
+    Route::get('/{token}/export', [MatchingController::class, 'exportResult']);
 });
 
 // DRAFT
@@ -56,10 +57,12 @@ Route::prefix('history')->group(function () {
     Route::get('/logs', [HistoryController::class, 'logs']);
     Route::get('/ids', [HistoryController::class, 'ids']);
     Route::get('/city-corrections', [HistoryController::class, 'cityCorrections']);
+    Route::get('/download-batches', [HistoryController::class, 'downloadBatches']);
 });
 
 // EXPORT
 Route::get('/export/master-outlets', [ExportController::class, 'masterOutlets']);
+Route::get('/export/new-outlets/{batchId}', [ExportController::class, 'newOutlets'])->whereNumber('batchId');
 
 // REFERENCES
 Route::prefix('references')->group(function () {
