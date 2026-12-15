@@ -11,15 +11,17 @@
         </div>
 
         <h1>Riwayat Penyimpanan</h1>
+
         <p>
-            Pantau seluruh aktivitas penyimpanan data ke database master,
-            termasuk informasi batch, file, waktu, dan ringkasan hasil proses.
+            Pantau riwayat penyimpanan data master dan seluruh aktivitas
+            unduhan data, termasuk hasil pencarian, filter, dan proses baru.
         </p>
     </div>
 </div>
 
 {{-- SUMMARY --}}
 <div class="stats-grid outlet-stats">
+
     <div class="stat-card">
         <div class="stat-top">
             <div class="stat-icon blue">▣</div>
@@ -27,43 +29,70 @@
         </div>
 
         <h2>{{ number_format($riwayat->total(), 0, ',', '.') }}</h2>
-        <p>Total aktivitas penyimpanan yang tercatat</p>
+        <p>Total penyimpanan dan unduhan</p>
     </div>
+
+    <div class="stat-card">
+        <div class="stat-top">
+            <div class="stat-icon blue">▤</div>
+            <span class="stat-label">Penyimpanan Master</span>
+        </div>
+
+        <h2>
+            {{ number_format($riwayat->getCollection()->where('aktivitas', 'PENYIMPANAN MASTER')->count(), 0, ',', '.') }}
+        </h2>
+        <p>Aktivitas pada halaman ini</p>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-top">
+            <div class="stat-icon blue">⇩</div>
+            <span class="stat-label">Unduhan</span>
+        </div>
+
+        <h2>
+            {{ number_format($riwayat->getCollection()->where('aktivitas', 'UNDUHAN')->count(), 0, ',', '.') }}
+        </h2>
+        <p>Aktivitas pada halaman ini</p>
+    </div>
+
 </div>
 
-{{-- RIWAYAT TABLE --}}
+{{-- TABLE --}}
 <section class="panel outlet-panel">
 
     <div class="panel-header outlet-header">
         <div>
-            <h3>Daftar Riwayat Penyimpanan</h3>
+            <h3>Daftar Riwayat Penyimpanan dan Unduhan</h3>
+
             <p>
-                Riwayat proses penyimpanan data master berdasarkan aktivitas terbaru
+                Seluruh aktivitas berdasarkan waktu terbaru.
             </p>
         </div>
     </div>
 
-    {{-- TABLE --}}
     <div class="table-responsive">
         <table class="outlet-table">
+
             <thead>
                 <tr>
                     <th>No.</th>
+                    <th>Waktu</th>
+                    <th>Aktivitas</th>
+                    <th>Kategori</th>
                     <th>ID Batch</th>
-                    <th>Waktu Penyimpanan</th>
-                    <th>Jenis Proses</th>
                     <th>Minggu Batch</th>
                     <th>Nama File</th>
+                    <th>Jumlah Data</th>
                     <th>Ringkasan</th>
                 </tr>
             </thead>
 
             <tbody>
+
                 @forelse ($riwayat as $index => $item)
 
                     @php
-                        $jenis = strtoupper($item['jenis'] ?? 'UPDATE');
-
                         $waktu = !empty($item['waktu'])
                             ? \Carbon\Carbon::parse($item['waktu'])
                                 ->timezone('Asia/Jakarta')
@@ -76,49 +105,57 @@
                             {{ $riwayat->firstItem() + $index }}
                         </td>
 
-                        <td>
-                            <strong>#{{ $item['id'] ?? '-' }}</strong>
-                        </td>
-
                         <td>{{ $waktu }}</td>
 
                         <td>
                             <span class="segment-badge">
-                                {{ $jenis }}
+                                {{ $item['aktivitas'] }}
                             </span>
                         </td>
 
-                        <td>{{ $item['batch_week'] ?? '-' }}</td>
-
-                        <td>{{ $item['nama_file'] ?? '-' }}</td>
+                        <td>{{ $item['kategori'] }}</td>
 
                         <td>
-                            {{ $item['ringkasan'] ?? 'Tidak ada ringkasan.' }}
+                            {{ $item['batch_id'] ? '#' . $item['batch_id'] : '-' }}
                         </td>
+
+                        <td>{{ $item['batch_week'] }}</td>
+
+                        <td>{{ $item['nama_file'] }}</td>
+
+                        <td>
+                            {{ $item['jumlah_data'] !== null
+                                ? number_format($item['jumlah_data'], 0, ',', '.')
+                                : '-' }}
+                        </td>
+
+                        <td>{{ $item['ringkasan'] }}</td>
                     </tr>
 
                 @empty
+
                     <tr>
-                        <td colspan="7"
-                            style="text-align: center; padding: 40px;">
-                            <div style="font-size: 28px; margin-bottom: 8px;">
-                                ▤
-                            </div>
+                        <td colspan="9"
+                            style="text-align:center; padding:40px;">
 
-                            <strong>Belum Ada Riwayat Penyimpanan</strong>
+                            <strong>
+                                Belum Ada Riwayat Penyimpanan atau Unduhan
+                            </strong>
 
-                            <p style="margin-top: 6px;">
-                                Aktivitas penyimpanan data master akan
-                                ditampilkan di halaman ini.
+                            <p style="margin-top:6px;">
+                                Aktivitas akan ditampilkan setelah proses
+                                penyimpanan atau unduhan dilakukan.
                             </p>
                         </td>
                     </tr>
+
                 @endforelse
+
             </tbody>
+
         </table>
     </div>
 
-    {{-- TABLE FOOTER --}}
     <div class="outlet-table-footer">
 
         <span>

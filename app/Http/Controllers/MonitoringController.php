@@ -3,17 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Services\BatchHistoryService;
+use App\Services\DownloadHistoryService;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class MonitoringController extends Controller
 {
     public function __construct(
-        private BatchHistoryService $history
+        private BatchHistoryService $history,
+        private DownloadHistoryService $downloadHistory
     ) {}
 
-    /**
-     * Membuat paginator dari data berbentuk array.
-     */
     private function paginateArray(
         array $items,
         int $perPage = 50,
@@ -21,14 +20,8 @@ class MonitoringController extends Controller
     ): LengthAwarePaginator {
         $currentPage = LengthAwarePaginator::resolveCurrentPage($pageName);
 
-        $data = array_slice(
-            $items,
-            ($currentPage - 1) * $perPage,
-            $perPage
-        );
-
         return new LengthAwarePaginator(
-            $data,
+            array_slice($items, ($currentPage - 1) * $perPage, $perPage),
             count($items),
             $perPage,
             $currentPage,
@@ -41,20 +34,61 @@ class MonitoringController extends Controller
     }
 
     /**
-     * Riwayat penyimpanan master.
+     * Riwayat penyimpanan master dan seluruh aktivitas unduhan.
      */
     public function riwayatPenyimpanan()
     {
-        $riwayat = $this->paginateArray(
-            $this->history->riwayat(100)
-        );
+        // 1. Riwayat penyimpanan master.
+        $penyimpanan = collect($this->history->riwayat(1000))
+            ->map(function ($item) {
+                return [
+                    'id' => $item['id'] ?? null,
+                    'waktu' => $item['waktu'] ?? null,
+                    'aktivitas' => 'PENYIMPANAN MASTER',
+                    'kategori' => $item['jenis'] ?? 'UPDATE',
+                    'batch_id' => $item['id'] ?? null,
+                    'batch_week' => $item['batch_week'] ?? '-',
+                    'nama_file' => $item['nama_file'] ?? '-',
+                    'jumlah_data' => null,
+                    'ringkasan' => $item['ringkasan'] ?? 'Penyimpanan data master.',
+                ];
+            });
 
-        return view('monitoring.riwayat-penyimpanan', compact('riwayat'));
+        // 2. Riwayat seluruh aktivitas unduhan.
+        $unduhan = collect($this->downloadHistory->latest(1000))
+            ->map(function ($item) {
+                return [
+                    'id' => $item['id'] ?? null,
+                    'waktu' => $item['waktu'] ?? null,
+                    'aktivitas' => 'UNDUHAN',
+                    'kategori' => $item['jenis'] ?? 'UNDUHAN',
+                    'batch_id' => $item['batch_id'] ?? null,
+                    'batch_week' => '-',
+                    'nama_file' => $item['nama_file'] ?? '-',
+                    'jumlah_data' => $item['jumlah_data'] ?? null,
+                    'ringkasan' => $item['detail'] ?? 'Unduhan data.',
+                ];
+            });
+
+        // 3. Gabungkan dan urutkan berdasarkan waktu.
+        $gabungan = $penyimpanan
+            ->concat($unduhan)
+            ->sortByDesc(function ($item) {
+                return $item['waktu']
+                    ? strtotime($item['waktu'])
+                    : 0;
+            })
+            ->values()
+            ->all();
+
+        $riwayat = $this->paginateArray($gabungan);
+
+        return view(
+            'monitoring.riwayat-penyimpanan',
+            compact('riwayat')
+        );
     }
 
-    /**
-     * Riwayat perubahan per outlet.
-     */
     public function riwayatPerubahan()
     {
         $riwayat = $this->paginateArray(
@@ -64,9 +98,6 @@ class MonitoringController extends Controller
         return view('monitoring.riwayat-perubahan', compact('riwayat'));
     }
 
-    /**
-     * Riwayat pergantian ID outlet.
-     */
     public function riwayatGantiId()
     {
         $riwayat = $this->paginateArray(
@@ -76,9 +107,6 @@ class MonitoringController extends Controller
         return view('monitoring.riwayat-ganti-id', compact('riwayat'));
     }
 
-    /**
-     * Riwayat koreksi kota.
-     */
     public function riwayatKoreksiKota()
     {
         $riwayat = $this->paginateArray(
