@@ -41,6 +41,7 @@ class UserController extends Controller
             'username' => ['required', 'string', 'max:255', 'alpha_dash', 'unique:users,username'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'role' => ['required', Rule::in(['Admin', 'User'])],
+            'can_manage_master_data' => ['nullable', 'boolean'],
         ]);
 
         User::create([
@@ -48,6 +49,9 @@ class UserController extends Controller
             'username' => $validated['username'],
             'password' => Hash::make($validated['password']),
             'role' => $validated['role'],
+            'can_manage_master_data' => $validated['role'] === 'Admin'
+                ? true
+                : $request->boolean('can_manage_master_data'),
         ]);
 
         return redirect()
@@ -77,11 +81,19 @@ class UserController extends Controller
             ],
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
             'role' => ['required', Rule::in(['Admin', 'User'])],
+            'can_manage_master_data' => ['nullable', 'boolean'],
         ]);
 
         $manajemen_pengguna->name = $validated['name'];
         $manajemen_pengguna->username = $validated['username'];
         $manajemen_pengguna->role = $validated['role'];
+
+        // Admin otomatis memiliki akses penuh.
+        // User mengikuti pilihan checkbox.
+        $manajemen_pengguna->can_manage_master_data =
+            $validated['role'] === 'Admin'
+                ? true
+                : $request->boolean('can_manage_master_data');
 
         if (!empty($validated['password'])) {
             $manajemen_pengguna->password = Hash::make($validated['password']);

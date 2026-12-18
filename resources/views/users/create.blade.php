@@ -33,14 +33,9 @@
 
             <div class="form-group">
                 <label for="name">Nama Lengkap</label>
-                <input
-                    type="text"
-                    id="name"
-                    name="name"
+                <input type="text" id="name" name="name"
                     value="{{ old('name') }}"
-                    placeholder="Masukkan nama lengkap"
-                    required
-                >
+                    placeholder="Masukkan nama lengkap" required>
                 @error('name')
                     <small class="form-error">{{ $message }}</small>
                 @enderror
@@ -48,14 +43,9 @@
 
             <div class="form-group">
                 <label for="username">Username</label>
-                <input
-                    type="text"
-                    id="username"
-                    name="username"
+                <input type="text" id="username" name="username"
                     value="{{ old('username') }}"
-                    placeholder="Masukkan username"
-                    required
-                >
+                    placeholder="Masukkan username" required>
                 @error('username')
                     <small class="form-error">{{ $message }}</small>
                 @enderror
@@ -63,13 +53,8 @@
 
             <div class="form-group">
                 <label for="password">Password</label>
-                <input
-                    type="password"
-                    id="password"
-                    name="password"
-                    placeholder="Minimal 8 karakter"
-                    required
-                >
+                <input type="password" id="password" name="password"
+                    placeholder="Minimal 8 karakter" required>
                 <small>Gunakan minimal 8 karakter.</small>
                 @error('password')
                     <small class="form-error">{{ $message }}</small>
@@ -78,13 +63,9 @@
 
             <div class="form-group">
                 <label for="password_confirmation">Konfirmasi Password</label>
-                <input
-                    type="password"
-                    id="password_confirmation"
+                <input type="password" id="password_confirmation"
                     name="password_confirmation"
-                    placeholder="Ulangi password"
-                    required
-                >
+                    placeholder="Ulangi password" required>
             </div>
 
             <div class="form-group full-width">
@@ -95,6 +76,30 @@
                     <option value="User" {{ old('role') == 'User' ? 'selected' : '' }}>User</option>
                 </select>
                 @error('role')
+                    <small class="form-error">{{ $message }}</small>
+                @enderror
+            </div>
+
+            <div class="form-group full-width">
+                <label>Hak Akses Master Data</label>
+
+                <label class="permission-checkbox">
+                    <input
+                        type="checkbox"
+                        name="can_manage_master_data"
+                        value="1"
+                        {{ old('can_manage_master_data') ? 'checked' : '' }}
+                    >
+                    <span>
+                        Izinkan Kelola Master Data
+                        <small>
+                            Pengguna dapat mengunggah, mengoreksi, mengubah,
+                            menghapus, dan mengekspor Master Data.
+                        </small>
+                    </span>
+                </label>
+
+                @error('can_manage_master_data')
                     <small class="form-error">{{ $message }}</small>
                 @enderror
             </div>

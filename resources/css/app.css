@@ -3866,3 +3866,36 @@ a {
 .user-add-button:hover {
     color: #ffffff !important;
 }
+
+.permission-checkbox {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.permission-checkbox input {
+    width: 17px;
+    height: 17px;
+    margin-top: 3px;
+    accent-color: #2563EB;
+    cursor: pointer;
+}
+
+.permission-checkbox span {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-weight: 600;
+}
+
+.permission-checkbox small {
+    color: #64748B;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.5;
+}

@@ -96,6 +96,30 @@
             @enderror
         </div>
 
+        <div class="user-form-group full-width">
+            <label>Hak Akses Master Data</label>
+
+            <label class="permission-checkbox">
+                <input
+                    type="checkbox"
+                    name="can_manage_master_data"
+                    value="1"
+                    {{ old('can_manage_master_data', $user->can_manage_master_data) ? 'checked' : '' }}
+                >
+                <span>
+                    Izinkan Kelola Master Data
+                    <small>
+                        Pengguna dapat mengunggah, mengoreksi, mengubah,
+                        menghapus, dan mengekspor Master Data.
+                    </small>
+                </span>
+            </label>
+
+            @error('can_manage_master_data')
+                <small class="user-field-error">{{ $message }}</small>
+            @enderror
+        </div>
+
         <div class="user-form-actions">
             <a href="{{ route('users.index') }}" class="user-cancel-button">
                 Batal
