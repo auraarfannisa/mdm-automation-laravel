@@ -18,14 +18,7 @@ Route::view('/unggah-data-baru', 'data-management.upload');
 
 Route::view('/koreksi-data-master', 'master-correction.index');
 
-// RIWAYAT & UNDUHAN
-Route::view('/unduh-data', 'history.download')
-    ->name('history.download');
-
-Route::view('/riwayat-aktivitas', 'history.activity')
-    ->name('history.activity');
-
-// RIWAYAT & UNDUHAN
+// MONITORING
 Route::view('/unduh-data', 'history.download')
     ->name('history.download');
 
@@ -33,4 +26,8 @@ Route::view('/riwayat-aktivitas', 'history.activity')
     ->name('history.activity');
 
 Route::get('/monitoring/riwayat-penyimpanan', [MonitoringController::class, 'riwayatPenyimpanan'])
-    ->name('monitoring.riwayat-penyimpanan'); 
+    ->name('monitoring.riwayat-penyimpanan');
+
+// SYSTEM
+Route::view('/pedoman-penggunaan', 'guide.usage')
+    ->name('guide.usage');

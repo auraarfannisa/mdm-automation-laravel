@@ -82,31 +82,23 @@
             </div>
         </details>
 
+        
         {{-- SYSTEM --}}
         <p class="menu-heading">SYSTEM</p>
 
-        <details class="menu-group">
+        <details class="menu-group"
+            {{ request()->is('pedoman-penggunaan*') ? 'open' : '' }}>
 
             <summary class="menu-item">
-                <span class="menu-icon">⚙</span>
-                <span class="menu-title">Pengaturan</span>
+                <span class="menu-icon">📖</span>
+                <span class="menu-title">Pedoman Penggunaan</span>
                 <span class="menu-arrow">⌄</span>
             </summary>
 
             <div class="submenu">
-                <a href="{{ route('history.download') }}"
-                class="submenu-item {{ request()->is('unduh-data*') ? 'active' : '' }}">
-                    Unduh Data
-                </a>
-
-                <a href="{{ route('monitoring.riwayat-penyimpanan') }}"
-                class="submenu-item {{ request()->is('monitoring/riwayat-penyimpanan*') ? 'active' : '' }}">
-                    Riwayat Penyimpanan
-                </a>
-
-                <a href="{{ route('history.activity') }}"
-                class="submenu-item {{ request()->is('riwayat-aktivitas*') ? 'active' : '' }}">
-                    Riwayat Aktivitas
+                <a href="{{ route('guide.usage') }}"
+                class="submenu-item {{ request()->is('pedoman-penggunaan*') ? 'active' : '' }}">
+                    Panduan Aplikasi
                 </a>
             </div>
         </details>
