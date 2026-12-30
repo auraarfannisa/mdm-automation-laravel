@@ -23,7 +23,9 @@
                 <p>Silakan masuk menggunakan akun Anda.</p>
             </div>
 
-            <form>
+            <form action="{{ route('user.login.process') }}" method="POST">
+                @csrf
+
                 <div class="login-form-group">
                     <label for="username">Username</label>
                     <input
@@ -31,6 +33,9 @@
                         id="username"
                         name="username"
                         placeholder="Masukkan username"
+                        value="{{ old('username') }}"
+                        autocomplete="username"
+                        required
                     >
                 </div>
 
@@ -41,10 +46,18 @@
                         id="password"
                         name="password"
                         placeholder="Masukkan password"
+                        autocomplete="current-password"
+                        required
                     >
                 </div>
 
-                <button type="button" class="login-button">
+                @if ($errors->any())
+                    <div style="color: #dc2626; font-size: 13px; margin-bottom: 15px;">
+                        {{ $errors->first() }}
+                    </div>
+                @endif
+
+                <button type="submit" class="login-button">
                     Login
                 </button>
             </form>

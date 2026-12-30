@@ -1,8 +1,27 @@
 
+@php
+    $currentPath = trim(request()->path(), '/');
+
+    $pageTitles = [
+        '' => 'Dashboard',
+        'dashboard' => 'Dashboard',
+        'master-outlet' => 'Master Outlet',
+        'master-outlet-preview' => 'Master Outlet',
+        'unggah-data-baru' => 'Unggah Data Baru',
+        'koreksi-data-master' => 'Koreksi Data Master',
+        'unduh-data' => 'Unduh Data',
+        'riwayat-aktivitas' => 'Riwayat Aktivitas',
+        'monitoring/riwayat-penyimpanan' => 'Riwayat Penyimpanan',
+    ];
+
+    $pageTitle = $pageTitles[$currentPath]
+        ?? ucwords(str_replace(['-', '_'], ' ', basename($currentPath)));
+@endphp
+
 <header class="navbar">
     <div>
-        <p class="breadcrumb">Pages / Dashboard</p>
-        <h3>Dashboard</h3>
+        <p class="breadcrumb">Pages / {{ $pageTitle }}</p>
+        <h3>{{ $pageTitle }}</h3>
     </div>
 
     <div class="navbar-right">
@@ -32,10 +51,13 @@
 
                 <div class="profile-menu-divider"></div>
 
-                <a href="#" class="logout-link">
-                    <span>↪</span>
-                    Logout
-                </a>
+<form action="{{ route('logout') }}" method="POST">
+    @csrf
+    <button type="submit" class="logout-link">
+        <span>↪</span>
+        Logout
+    </button>
+</form>
             </div>
         </div>
     </div>

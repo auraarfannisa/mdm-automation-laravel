@@ -66,24 +66,23 @@
 
             <div class="submenu">
                 <a href="{{ route('history.download') }}"
-                class="submenu-item {{ request()->is('unduh-data*') ? 'active' : '' }}">
+                   class="submenu-item {{ request()->is('unduh-data*') ? 'active' : '' }}">
                     Unduh Data
                 </a>
 
                 <a href="{{ route('monitoring.riwayat-penyimpanan') }}"
-                class="submenu-item {{ request()->is('monitoring/riwayat-penyimpanan*') ? 'active' : '' }}">
+                   class="submenu-item {{ request()->is('monitoring/riwayat-penyimpanan*') ? 'active' : '' }}">
                     Riwayat Penyimpanan
                 </a>
 
                 <a href="{{ route('history.activity') }}"
-                class="submenu-item {{ request()->is('riwayat-aktivitas*') ? 'active' : '' }}">
+                   class="submenu-item {{ request()->is('riwayat-aktivitas*') ? 'active' : '' }}">
                     Riwayat Aktivitas
                 </a>
             </div>
         </details>
 
-        
-        {{-- SYSTEM --}}
+        {{-- SYSTEM: PEDOMAN --}}
         <p class="menu-heading">SYSTEM</p>
 
         <details class="menu-group"
@@ -97,20 +96,34 @@
 
             <div class="submenu">
                 <a href="{{ route('guide.usage') }}"
-                class="submenu-item {{ request()->is('pedoman-penggunaan*') ? 'active' : '' }}">
+                   class="submenu-item {{ request()->is('pedoman-penggunaan*') ? 'active' : '' }}">
                     Panduan Aplikasi
                 </a>
             </div>
         </details>
 
+        {{-- SYSTEM: ADMIN ONLY --}}
+        @auth
+            @if(auth()->user()->role === 'Admin')
+                <a href="{{ route('users.index') }}"
+                   class="menu-item {{ request()->is('manajemen-pengguna*') ? 'active' : '' }}">
+                    <span class="menu-icon">⚙</span>
+                    <span>Manajemen Pengguna</span>
+                </a>
+            @endif
+        @endauth
+
     </nav>
 
-    {{-- ADMINISTRATOR --}}
+    {{-- USER PROFILE --}}
     <div class="sidebar-footer">
-        <div class="profile-avatar">A</div>
+        <div class="profile-avatar">
+            {{ strtoupper(substr(auth()->user()->name ?? 'U', 0, 1)) }}
+        </div>
+
         <div>
-            <strong>Administrator</strong>
-            <span>Admin MDM</span>
+            <strong>{{ auth()->user()->name ?? 'Pengguna' }}</strong>
+            <span>{{ auth()->user()->role ?? 'User' }} MDM</span>
         </div>
     </div>
 

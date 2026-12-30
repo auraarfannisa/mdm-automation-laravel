@@ -1,33 +1,71 @@
-
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MasterOutletPageController;
 use App\Http\Controllers\MonitoringController;
+use App\Http\Controllers\UserController;
 
-Route::get('/login', function () {
-    return view('auth.login');
+// HALAMAN LOGIN
+Route::middleware('guest')->group(function () {
+
+    // LOGIN UTAMA
+    Route::get('/login', function () {
+        return redirect()->route('user.login');
+    })->name('login');
+
+    // LOGIN ADMIN
+    Route::get('/admin/login', function () {
+        return view('auth.admin-login');
+    })->name('admin.login');
+
+    Route::post('/admin/login', [AuthController::class, 'loginAdmin'])
+        ->name('admin.login.process');
+
+    // LOGIN USER
+    Route::get('/user/login', function () {
+        return view('auth.user-login');
+    })->name('user.login');
+
+    Route::post('/user/login', [AuthController::class, 'loginUser'])
+        ->name('user.login.process');
 });
 
-Route::get('/', [DashboardController::class, 'index']);
+// HALAMAN APLIKASI
+Route::middleware('auth')->group(function () {
 
-Route::get('/master-outlet-preview', [MasterOutletPageController::class, 'index']);
+    Route::post('/logout', [AuthController::class, 'logout'])
+        ->name('logout');
 
-Route::view('/unggah-data-baru', 'data-management.upload');
+    // DASHBOARD
+    Route::get('/', [DashboardController::class, 'index']);
 
-Route::view('/koreksi-data-master', 'master-correction.index');
+    // MASTER OUTLET
+    Route::get('/master-outlet-preview', [MasterOutletPageController::class, 'index']);
 
-// MONITORING
-Route::view('/unduh-data', 'history.download')
-    ->name('history.download');
+    // DATA MANAGEMENT
+    Route::view('/unggah-data-baru', 'data-management.upload');
 
-Route::view('/riwayat-aktivitas', 'history.activity')
-    ->name('history.activity');
+    Route::view('/koreksi-data-master', 'master-correction.index');
 
-Route::get('/monitoring/riwayat-penyimpanan', [MonitoringController::class, 'riwayatPenyimpanan'])
-    ->name('monitoring.riwayat-penyimpanan');
+    // MONITORING
+    Route::view('/unduh-data', 'history.download')
+        ->name('history.download');
 
-// SYSTEM
-Route::view('/pedoman-penggunaan', 'guide.usage')
-    ->name('guide.usage');
+    Route::view('/riwayat-aktivitas', 'history.activity')
+        ->name('history.activity');
+
+    Route::get('/monitoring/riwayat-penyimpanan', [MonitoringController::class, 'riwayatPenyimpanan'])
+        ->name('monitoring.riwayat-penyimpanan');
+
+    // SYSTEM
+    Route::view('/pedoman-penggunaan', 'guide.usage')
+        ->name('guide.usage');
+
+    // MANAJEMEN PENGGUNA - ADMIN ONLY
+    Route::resource('manajemen-pengguna', UserController::class)
+        ->middleware('admin')
+        ->names('users');
+
+});
